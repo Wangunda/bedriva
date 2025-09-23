@@ -1,6 +1,24 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true
-  }
+    "target": "esnext",
+    "module": "nodenext",
+    "jsx": "react-jsx",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "types": ["nativewind/types"],
+    "baseUrl": ".",
+    "paths": {
+      "~/*": ["./src/*"]
+    },
+    "customConditions": ["react-native"]
+  },
+  "include": ["src", "nativewind.d.ts"],
+  "exclude": ["node_modules", "babel.config.js", "metro.config.js"]
 }
+
+
