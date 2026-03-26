@@ -508,6 +508,15 @@ export default function ProfileScreen({ navigation }: Props) {
             />
             <View style={styles.spacer} />
             <Button title="Sign Out" variant="ghost" onPress={handleLogout} />
+            <View style={styles.legalRow}>
+              <Pressable onPress={() => navigation.navigate('PrivacyPolicy')}>
+                <Text style={styles.legalLink}>Privacy Policy</Text>
+              </Pressable>
+              <Text style={styles.legalDivider}>·</Text>
+              <Pressable onPress={() => navigation.navigate('Terms')}>
+                <Text style={styles.legalLink}>Terms of Service</Text>
+              </Pressable>
+            </View>
           </View>
 
           <View style={styles.formCard}>
@@ -825,5 +834,22 @@ const styles = StyleSheet.create({
   },
   spacer: {
     height: theme.spacing.sm,
+  },
+  legalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+  },
+  legalLink: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 13,
+    textDecorationLine: 'underline',
+  },
+  legalDivider: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 13,
   },
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Button from '../components/Button';
@@ -139,6 +139,16 @@ export default function WelcomeScreen({ navigation }: Props) {
             Cash payment is enabled by default. Email notifications are logged for account,
             request, and payment events.
           </Text>
+
+          <View style={styles.legalRow}>
+            <Pressable onPress={() => navigation.navigate('PrivacyPolicy')}>
+              <Text style={styles.legalLink}>Privacy Policy</Text>
+            </Pressable>
+            <Text style={styles.legalDivider}>·</Text>
+            <Pressable onPress={() => navigation.navigate('Terms')}>
+              <Text style={styles.legalLink}>Terms of Service</Text>
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -231,5 +241,22 @@ const styles = StyleSheet.create({
     fontFamily: appFonts.body,
     fontSize: 13,
     lineHeight: 20,
+  },
+  legalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+  },
+  legalLink: {
+    color: '#9FB8D2',
+    fontFamily: appFonts.body,
+    fontSize: 13,
+    textDecorationLine: 'underline',
+  },
+  legalDivider: {
+    color: '#9FB8D2',
+    fontFamily: appFonts.body,
+    fontSize: 13,
   },
 });

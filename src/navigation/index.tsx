@@ -10,9 +10,11 @@ import DriverMatchScreen from '../screens/DriverMatchScreen';
 import HomeScreen from '../screens/HomeScreen';
 import LoginScreen from '../screens/LoginScreen';
 import NotFoundScreen from '../screens/NotFoundScreen';
+import PrivacyPolicyScreen from '../screens/PrivacyPolicyScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import RequestDriverScreen from '../screens/RequestDriverScreen';
+import TermsScreen from '../screens/TermsScreen';
 import TripHistoryScreen from '../screens/TripHistoryScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import { UserRole } from '../types';
@@ -28,6 +30,8 @@ export type RootStackParamList = {
   Profile: undefined;
   TripHistory: undefined;
   Alerts: undefined;
+  PrivacyPolicy: undefined;
+  Terms: undefined;
   NotFound: undefined;
 };
 
@@ -74,6 +78,8 @@ export default function RootNavigator() {
           <Stack.Screen name="Register" component={RegisterScreen} />
         </>
       )}
+      <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
+      <Stack.Screen name="Terms" component={TermsScreen} />
       <Stack.Screen name="NotFound" component={NotFoundScreen} />
     </Stack.Navigator>
   );

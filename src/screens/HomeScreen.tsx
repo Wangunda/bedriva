@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Alert,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Switch,
@@ -47,11 +48,25 @@ export default function HomeScreen({ navigation }: Props) {
     alerts,
     activeRequest,
     toggleDriverAvailability,
+    refreshState,
     logout,
     getDriverById,
     getPaymentByRequestId,
     getPayoutByRequestId,
   } = useAppContext();
+
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      await refreshState();
+    } catch {
+      // ignore — background refresh failure should not alert the user
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const relevantAlerts = alerts.filter((alert) => alert.recipientId === session?.userId);
   const availableDrivers = drivers.filter(
@@ -125,7 +140,12 @@ export default function HomeScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+        }
+      >
         {session?.role === 'customer' && currentCustomer ? (
           <>
             <View style={styles.hero}>

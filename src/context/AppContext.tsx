@@ -160,6 +160,7 @@ type AppContextValue = {
   updatePayoutStatus: (payoutId: string, input: PayoutUpdateInput) => Promise<void>;
   retryAlertDelivery: (alertId: string) => Promise<void>;
   toggleDriverAvailability: (available: boolean) => Promise<void>;
+  refreshState: () => Promise<void>;
   getDriverById: (driverId: string) => DriverProfile | undefined;
   getRequestById: (requestId: string) => RideRequest | undefined;
   getPaymentByRequestId: (requestId: string) => PaymentRecord | undefined;
@@ -432,6 +433,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
     state.session?.role,
     state.session?.userId,
   ]);
+
+  useEffect(() => {
+    if (!isHydrated || !state.session) {
+      return;
+    }
+
+    let active = true;
+
+    const interval = setInterval(async () => {
+      if (!active) {
+        return;
+      }
+
+      try {
+        const token = await getStoredAuthToken();
+
+        if (!token || !active) {
+          return;
+        }
+
+        const bootstrap = await fetchBootstrap(token);
+
+        if (!active) {
+          return;
+        }
+
+        setState(normalizeBootstrapPayload(bootstrap));
+      } catch {
+        // Silent — background refresh should never disrupt the user
+      }
+    }, 30000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [isHydrated, state.session?.userId]);
 
   const activeRequest =
     state.session?.role === 'customer'
@@ -773,6 +811,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updatePayoutStatus,
         retryAlertDelivery,
         toggleDriverAvailability,
+        refreshState,
         getDriverById,
         getRequestById,
         getPaymentByRequestId,
