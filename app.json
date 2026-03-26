@@ -41,7 +41,10 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "co.ke.bedriva.app",
-      "buildNumber": "1"
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "co.ke.bedriva.app",
