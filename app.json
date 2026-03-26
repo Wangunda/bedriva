@@ -7,6 +7,32 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Bedriva uses your photo library so you can upload profile and vehicle images.",
+          "cameraPermission": "Bedriva uses your camera so you can take profile and vehicle photos."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Bedriva uses your location to show live driver position, route ETA, and trip navigation, even when the driver app is minimized.",
+          "locationWhenInUsePermission": "Bedriva uses your location to show live driver position, route ETA, and trip navigation.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default",
+          "color": "#1D4ED8"
+        }
+      ]
+    ],
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",

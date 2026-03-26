@@ -1,35 +1,44 @@
-import { DriverRequest, Driver } from '~/types';
-import { v4 as uuidv4 } from 'uuid';
+import { getLocationByKey } from '../constants/locations';
+import { DriverProfile, Place } from '../types';
+import { calculateDistanceKm } from '../utils/geo';
 
-// simple in-memory store for demo purposes
-const requests: Record<string, DriverRequest> = {};
-const drivers: Driver[] = [
-  { id: 'd1', name: 'John Doe', phone: '+254700000001', vehicleModel: 'Toyota Axio', vehiclePlate: 'KCA 123A', feePerKm: 30, rating: 4.8 },
-  { id: 'd2', name: 'Mary W', phone: '+254700000002', vehicleModel: 'Nissan Note', vehiclePlate: 'KDA 456B', feePerKm: 28, rating: 4.6 },
-];
+function getDriverReferenceCoordinates(driver: DriverProfile) {
+  if (driver.currentLocation) {
+    return driver.currentLocation;
+  }
 
-// create a request
-export async function createRequest(input: { from: string; to: string; pickupTime: string }) {
-  const id = uuidv4();
-  const r: DriverRequest = {
-    id,
-    userId: 'u1',
-    from: input.from,
-    to: input.to,
-    pickupTime: input.pickupTime || new Date().toISOString(),
-    status: 'searching',
-    createdAt: new Date().toISOString()
-  };
-  requests[id] = r;
-  // simulate async
-  return new Promise<DriverRequest>((res) => setTimeout(() => res(r), 500));
+  return getLocationByKey(driver.locationKey)?.coordinates ?? null;
 }
 
-export async function getRequestById(id: string) {
-  return requests[id];
+export function estimateDriverDistanceToPickup(driver: DriverProfile, pickup: Place | null) {
+  const referenceCoordinates = getDriverReferenceCoordinates(driver);
+
+  if (!pickup || !referenceCoordinates) {
+    return null;
+  }
+
+  return calculateDistanceKm(referenceCoordinates, pickup.coordinates);
 }
 
-export async function findDriversForRequest(request: DriverRequest) {
-  // very simple: return available drivers list ordered by rating
-  return drivers.sort((a,b) => (b.rating ?? 0) - (a.rating ?? 0));
+export function rankDriversForPickup(drivers: DriverProfile[], pickup: Place | null) {
+  if (!pickup) {
+    return drivers
+      .filter((driver) => driver.available)
+      .sort((left, right) => left.feePerKm - right.feePerKm);
+  }
+
+  return drivers
+    .filter((driver) => driver.available)
+    .map((driver) => ({
+      driver,
+      distanceToPickup: estimateDriverDistanceToPickup(driver, pickup) ?? Number.MAX_SAFE_INTEGER,
+    }))
+    .sort((left, right) => {
+      const scoreLeft = left.distanceToPickup + left.driver.feePerKm / 20 - left.driver.experienceYears / 10;
+      const scoreRight =
+        right.distanceToPickup + right.driver.feePerKm / 20 - right.driver.experienceYears / 10;
+
+      return scoreLeft - scoreRight;
+    })
+    .map((entry) => entry.driver);
 }

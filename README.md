@@ -42,7 +42,7 @@ yarn install
 
 Start the Expo development server
 
-expo start
+npx expo start
 
 
 Run on device or simulator
@@ -96,4 +96,4 @@ Screenshots
 
 (Optional: Add screenshots of your app here to show your UI)
 
-Made with ❤️ by Klaus
+Made with ❤️ by Haust

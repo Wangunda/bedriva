@@ -1,40 +1,47 @@
 import React from 'react';
-import styled from 'styled-components/native';
-
-const COLORS = {
-  primary: '#FFD700',   // Gold
-  dark: '#1E1E1E',      // Dark background
-  textLight: '#FFFFFF',
-  textMuted: '#CCCCCC',
-};
-
-const Container = styled.View`
-  flex: 1;
-  background-color: ${COLORS.dark};
-  justify-content: center;
-  align-items: center;
-  padding: 24px;
-`;
-
-const Title = styled.Text`
-  font-size: 28px;
-  font-weight: bold;
-  color: ${COLORS.primary};
-  margin-bottom: 12px;
-  text-align: center;
-`;
-
-const Message = styled.Text`
-  font-size: 16px;
-  color: ${COLORS.textMuted};
-  text-align: center;
-`;
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { appFonts, theme } from '../constants/theme';
 
 export default function NotFoundScreen() {
   return (
-    <Container>
-      <Title>Not Found</Title>
-      <Message>We couldn't find that screen.</Message>
-    </Container>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.card}>
+        <Text style={styles.title}>Screen unavailable</Text>
+        <Text style={styles.text}>
+          The requested route could not be loaded in this Bedriva build.
+        </Text>
+      </View>
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+    justifyContent: 'center',
+    padding: theme.spacing.xl,
+  },
+  card: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: theme.spacing.xl,
+    ...theme.shadow,
+  },
+  title: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 24,
+    fontWeight: '700',
+  },
+  text: {
+    marginTop: theme.spacing.sm,
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+});
