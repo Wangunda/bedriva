@@ -1,8 +1,8 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Button from '../components/Button';
 import StatePanel from '../components/StatePanel';
 import { appFonts, theme } from '../constants/theme';
 import { useAppContext } from '../context/AppContext';
@@ -17,10 +17,17 @@ import {
   formatPayoutStatus,
   formatRating,
   formatRideStatus,
-  formatSupportSeverity,
 } from '../utils/formatters';
+import { RideStatus } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TripHistory'>;
+
+function getStatusColor(status: RideStatus): string {
+  if (status === 'completed') return theme.colors.success;
+  if (status === 'cancelled' || status === 'rejected') return theme.colors.danger;
+  if (status === 'inProgress' || status === 'arrived') return theme.colors.accent;
+  return theme.colors.primary;
+}
 
 export default function TripHistoryScreen({ navigation }: Props) {
   const {
@@ -45,19 +52,47 @@ export default function TripHistoryScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.headerCard}>
-          <Text style={styles.eyebrow}>Trip Ledger</Text>
-          <Text style={styles.title}>
-            {session?.role === 'customer' ? 'Customer trip history' : 'Driver assignment history'}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ── Header ──────────────────────────────────────────────────── */}
+        <View style={styles.pageHeader}>
+          <Text style={styles.pageEyebrow}>
+            {session?.role === 'customer' ? 'My Rides' : 'Assignments'}
           </Text>
-          <Text style={styles.subtitle}>
-            Review route, quote, receipt, payment verification, and payout state for every request.
+          <Text style={styles.pageTitle}>Trip History</Text>
+          <Text style={styles.pageSubtitle}>
+            {relevantRequests.length > 0
+              ? `${relevantRequests.length} trip${relevantRequests.length !== 1 ? 's' : ''} recorded`
+              : 'No trips recorded yet'}
           </Text>
         </View>
 
+        {/* ── Nav shortcuts ───────────────────────────────────────────── */}
+        <View style={styles.shortcutRow}>
+          <Pressable
+            style={styles.shortcut}
+            onPress={() => navigation.navigate('Alerts')}
+          >
+            <Ionicons name="notifications-outline" size={15} color={theme.colors.primary} />
+            <Text style={styles.shortcutText}>Alerts</Text>
+            <Ionicons name="chevron-forward" size={13} color={theme.colors.border} />
+          </Pressable>
+          <View style={styles.shortcutDivider} />
+          <Pressable
+            style={styles.shortcut}
+            onPress={() => navigation.navigate('Profile')}
+          >
+            <Ionicons name="person-outline" size={15} color={theme.colors.primary} />
+            <Text style={styles.shortcutText}>Profile</Text>
+            <Ionicons name="chevron-forward" size={13} color={theme.colors.border} />
+          </Pressable>
+        </View>
+
+        {/* ── Empty state ─────────────────────────────────────────────── */}
         {relevantRequests.length === 0 ? (
-          <View style={styles.emptyCard}>
+          <View style={styles.emptyWrap}>
             <StatePanel
               title="No trips recorded yet"
               description="Once you create or receive assignments they will appear here."
@@ -73,123 +108,155 @@ export default function TripHistoryScreen({ navigation }: Props) {
             const review = getReviewByRequestId(request.id);
             const shares = getTripSharesByRequestId(request.id);
             const reports = getSupportReportsByRequestId(request.id);
+            const statusColor = getStatusColor(request.status);
 
             return (
               <View key={request.id} style={styles.tripCard}>
-                <Text style={styles.routeText}>
-                  {request.pickup.name} to {request.destination.name}
-                </Text>
-                <Text style={styles.metaText}>
-                  Driver: {driver?.fullName ?? 'Assigned driver'}
-                </Text>
-                {driver ? (
-                  <Text style={styles.metaText}>
-                    Driver trust: {formatDriverVerificationStatus(driver.verificationStatus)} •{' '}
-                    {formatRating(driver.averageRating, driver.reviewCount)}
+
+                {/* ── Top row: status + amount ──────────────────────── */}
+                <View style={styles.tripTopRow}>
+                  <View style={[styles.statusPill, { backgroundColor: statusColor + '18' }]}>
+                    <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+                    <Text style={[styles.statusText, { color: statusColor }]}>
+                      {formatRideStatus(request.status)}
+                    </Text>
+                  </View>
+                  <Text style={styles.amountText}>
+                    {formatKes(request.quotedAmountKes)}
                   </Text>
-                ) : null}
-                <Text style={styles.metaText}>
-                  Quote: {formatKes(request.quotedAmountKes)} • {formatDistance(request.quotedDistanceKm)}
-                </Text>
-                <Text style={styles.metaText}>
-                  Payment: {formatPaymentMethod(request.paymentMethod)} • Status:{' '}
-                  {formatRideStatus(request.status)}
-                </Text>
+                </View>
+
+                {/* ── Route ────────────────────────────────────────── */}
+                <View style={styles.routeContainer}>
+                  <View style={styles.routeTrack}>
+                    <View style={styles.routeOriginDot} />
+                    <View style={styles.routeTrackLine} />
+                    <View style={styles.routeDestDot} />
+                  </View>
+                  <View style={styles.routeLabels}>
+                    <Text style={styles.routeStop} numberOfLines={1}>
+                      {request.pickup.name}
+                    </Text>
+                    <Text style={styles.routeStop} numberOfLines={1}>
+                      {request.destination.name}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* ── Meta row ─────────────────────────────────────── */}
+                <View style={styles.metaRow}>
+                  {driver ? (
+                    <View style={styles.metaItem}>
+                      <Ionicons name="person-outline" size={12} color={theme.colors.textMuted} />
+                      <Text style={styles.metaText} numberOfLines={1}>
+                        {driver.fullName}
+                        {driver.verificationStatus === 'verified' ? ' ✓' : ''}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <View style={styles.metaItem}>
+                    <Ionicons name="resize-outline" size={12} color={theme.colors.textMuted} />
+                    <Text style={styles.metaText}>{formatDistance(request.quotedDistanceKm)}</Text>
+                  </View>
+                  <View style={styles.metaItem}>
+                    <Ionicons name="calendar-outline" size={12} color={theme.colors.textMuted} />
+                    <Text style={styles.metaText}>{formatDateTime(request.createdAt)}</Text>
+                  </View>
+                </View>
+
+                {/* ── Payment pill ─────────────────────────────────── */}
                 {payment ? (
-                  <>
-                    <Text style={styles.metaText}>
-                      Payment state: {formatPaymentStatus(payment.status)} • Provider:{' '}
-                      {payment.provider === 'simulated-mpesa'
-                        ? 'Simulated M-Pesa'
-                        : formatPaymentMethod(payment.method)}
-                    </Text>
-                    {payment.paidPhone ? (
-                      <Text style={styles.metaText}>Paying phone: {payment.paidPhone}</Text>
-                    ) : null}
-                    {payment.initiatedAt ? (
-                      <Text style={styles.metaText}>
-                        Prompt initiated: {formatDateTime(payment.initiatedAt)}
+                  <View style={styles.infoStrip}>
+                    <View style={styles.infoStripItem}>
+                      <Text style={styles.infoStripLabel}>Payment</Text>
+                      <Text style={styles.infoStripValue}>
+                        {formatPaymentMethod(payment.method)}
                       </Text>
-                    ) : null}
-                    {payment.confirmedAt ? (
-                      <Text style={styles.metaText}>
-                        Payment confirmed: {formatDateTime(payment.confirmedAt)}
+                    </View>
+                    <View style={styles.infoStripDivider} />
+                    <View style={styles.infoStripItem}>
+                      <Text style={styles.infoStripLabel}>Status</Text>
+                      <Text style={styles.infoStripValue}>
+                        {formatPaymentStatus(payment.status)}
                       </Text>
-                    ) : null}
-                    {payment.verifiedAt ? (
-                      <Text style={styles.metaText}>
-                        Verified: {formatDateTime(payment.verifiedAt)}
-                      </Text>
-                    ) : null}
+                    </View>
                     {payment.receiptNumber ? (
-                      <Text style={styles.metaText}>Receipt: {payment.receiptNumber}</Text>
+                      <>
+                        <View style={styles.infoStripDivider} />
+                        <View style={styles.infoStripItem}>
+                          <Text style={styles.infoStripLabel}>Receipt</Text>
+                          <Text style={styles.infoStripValue} numberOfLines={1}>
+                            {payment.receiptNumber}
+                          </Text>
+                        </View>
+                      </>
                     ) : null}
-                    {payment.verificationReference ? (
-                      <Text style={styles.metaText}>
-                        Verification reference: {payment.verificationReference}
-                      </Text>
-                    ) : null}
-                    {payment.failureReason ? (
-                      <Text style={styles.metaText}>Payment note: {payment.failureReason}</Text>
-                    ) : null}
-                  </>
+                  </View>
                 ) : null}
+
+                {/* ── Payout pill ──────────────────────────────────── */}
                 {payout ? (
-                  <>
-                    <Text style={styles.metaText}>
-                      Payout: {formatPayoutStatus(payout.status)} • Driver amount:{' '}
-                      {formatKes(payout.driverAmountKes)}
-                    </Text>
-                    <Text style={styles.metaText}>Payout reference: {payout.reference}</Text>
-                    {payout.paidAt ? (
-                      <Text style={styles.metaText}>
-                        Payout settled: {formatDateTime(payout.paidAt)}
+                  <View style={[styles.infoStrip, { marginTop: 6 }]}>
+                    <View style={styles.infoStripItem}>
+                      <Text style={styles.infoStripLabel}>Payout</Text>
+                      <Text style={styles.infoStripValue}>
+                        {formatPayoutStatus(payout.status)}
                       </Text>
+                    </View>
+                    <View style={styles.infoStripDivider} />
+                    <View style={styles.infoStripItem}>
+                      <Text style={styles.infoStripLabel}>Amount</Text>
+                      <Text style={styles.infoStripValue}>
+                        {formatKes(payout.driverAmountKes)}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
+
+                {/* ── Footer chips ─────────────────────────────────── */}
+                {(review || shares.length > 0 || reports.length > 0) ? (
+                  <View style={styles.chipRow}>
+                    {review ? (
+                      <View style={styles.miniChip}>
+                        <Ionicons name="star" size={11} color="#D97706" />
+                        <Text style={styles.miniChipText}>
+                          {review.rating.toFixed(1)}
+                        </Text>
+                      </View>
                     ) : null}
-                  </>
+                    {shares.length > 0 ? (
+                      <View style={styles.miniChip}>
+                        <Ionicons name="share-outline" size={11} color={theme.colors.accent} />
+                        <Text style={styles.miniChipText}>
+                          {shares.length} shared
+                        </Text>
+                      </View>
+                    ) : null}
+                    {reports.length > 0 ? (
+                      <View style={[styles.miniChip, styles.miniChipWarn]}>
+                        <Ionicons name="flag-outline" size={11} color={theme.colors.warning} />
+                        <Text style={[styles.miniChipText, { color: theme.colors.warning }]}>
+                          {reports.length} report{reports.length !== 1 ? 's' : ''}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {driver?.averageRating ? (
+                      <View style={styles.miniChip}>
+                        <Ionicons name="person-circle-outline" size={11} color={theme.colors.textMuted} />
+                        <Text style={styles.miniChipText}>
+                          {formatRating(driver.averageRating, driver.reviewCount)}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
                 ) : null}
-                {shares.length ? (
-                  <Text style={styles.metaText}>
-                    Shared with {shares.length} contact{shares.length === 1 ? '' : 's'} during the trip.
-                  </Text>
-                ) : null}
-                {review ? (
-                  <Text style={styles.metaText}>
-                    Review: {review.rating.toFixed(1)} / 5{review.review ? ` • ${review.review}` : ''}
-                  </Text>
-                ) : null}
-                {reports.length ? (
-                  <Text style={styles.metaText}>
-                    Support: {reports.length} case{reports.length === 1 ? '' : 's'} • Latest priority{' '}
-                    {formatSupportSeverity(reports[0].severity)}
-                  </Text>
-                ) : null}
-                <Text style={styles.metaText}>Requested: {formatDateTime(request.createdAt)}</Text>
-                {request.acceptedAt ? (
-                  <Text style={styles.metaText}>Accepted: {formatDateTime(request.acceptedAt)}</Text>
-                ) : null}
-                {request.arrivedAt ? (
-                  <Text style={styles.metaText}>Arrived: {formatDateTime(request.arrivedAt)}</Text>
-                ) : null}
-                {request.startedAt ? (
-                  <Text style={styles.metaText}>Started: {formatDateTime(request.startedAt)}</Text>
-                ) : null}
-                {request.completedAt ? (
-                  <Text style={styles.metaText}>Completed: {formatDateTime(request.completedAt)}</Text>
-                ) : null}
-                {request.rejectedAt ? (
-                  <Text style={styles.metaText}>Rejected: {formatDateTime(request.rejectedAt)}</Text>
-                ) : null}
-                {request.cancelledAt ? (
-                  <Text style={styles.metaText}>Cancelled: {formatDateTime(request.cancelledAt)}</Text>
-                ) : null}
+
+                {/* ── Driver notes / cancellation ──────────────────── */}
                 {request.responseNote ? (
-                  <Text style={styles.metaText}>Driver note: {request.responseNote}</Text>
+                  <Text style={styles.noteText}>Driver: {request.responseNote}</Text>
                 ) : null}
                 {request.cancellationReason ? (
-                  <Text style={styles.metaText}>
-                    Cancellation reason: {request.cancellationReason}
-                  </Text>
+                  <Text style={styles.noteText}>Cancelled: {request.cancellationReason}</Text>
                 ) : null}
               </View>
             );
@@ -206,67 +273,252 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   content: {
-    padding: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxl,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: 100,
   },
-  headerCard: {
-    backgroundColor: theme.colors.backgroundStrong,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.xl,
-    ...theme.shadow,
+
+  // ── Page header ──────────────────────────────────────────────────────────
+  pageHeader: {
+    marginBottom: theme.spacing.lg,
   },
-  eyebrow: {
-    color: '#9FB8D2',
+  pageEyebrow: {
+    color: theme.colors.primary,
     fontFamily: appFonts.heading,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.8,
+    letterSpacing: 1,
     textTransform: 'uppercase',
+    marginBottom: 4,
   },
-  title: {
-    marginTop: theme.spacing.sm,
-    color: theme.colors.textInverse,
+  pageTitle: {
+    color: theme.colors.text,
     fontFamily: appFonts.heading,
     fontSize: 28,
     fontWeight: '800',
   },
-  subtitle: {
-    marginTop: theme.spacing.sm,
-    color: '#D6E3F2',
-    fontFamily: appFonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  tripCard: {
-    marginTop: theme.spacing.xl,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: theme.spacing.xl,
-    ...theme.shadow,
-  },
-  routeText: {
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  metaText: {
-    marginTop: 6,
+  pageSubtitle: {
     color: theme.colors.textMuted,
     fontFamily: appFonts.body,
     fontSize: 14,
-    lineHeight: 20,
+    marginTop: 4,
   },
-  emptyCard: {
-    marginTop: theme.spacing.xl,
+
+  // ── Shortcut row ─────────────────────────────────────────────────────────
+  shortcutRow: {
+    flexDirection: 'row',
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    marginBottom: theme.spacing.xl,
+    overflow: 'hidden',
+  },
+  shortcut: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 12,
+    gap: 6,
+  },
+  shortcutDivider: {
+    width: 1,
+    backgroundColor: theme.colors.border,
+    marginVertical: 10,
+  },
+  shortcutText: {
+    flex: 1,
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+
+  // ── Empty ────────────────────────────────────────────────────────────────
+  emptyWrap: {
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.lg,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: theme.colors.border,
     padding: theme.spacing.xl,
+  },
+
+  // ── Trip card ────────────────────────────────────────────────────────────
+  tripCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
     ...theme.shadow,
+  },
+
+  // Status + amount
+  tripTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: theme.spacing.md,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  statusText: {
+    fontFamily: appFonts.heading,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  amountText: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+
+  // Route
+  routeContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: theme.spacing.md,
+  },
+  routeTrack: {
+    alignItems: 'center',
+    paddingTop: 4,
+    width: 14,
+  },
+  routeOriginDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: theme.colors.primary,
+  },
+  routeTrackLine: {
+    width: 1.5,
+    flex: 1,
+    minHeight: 18,
+    backgroundColor: theme.colors.border,
+    marginVertical: 3,
+  },
+  routeDestDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 2,
+    backgroundColor: theme.colors.text,
+  },
+  routeLabels: {
+    flex: 1,
+    justifyContent: 'space-between',
+    gap: 14,
+  },
+  routeStop: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 20,
+  },
+
+  // Meta row
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 10,
+  },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  metaText: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 12,
+  },
+
+  // Info strip (payment / payout)
+  infoStrip: {
+    flexDirection: 'row',
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    overflow: 'hidden',
+  },
+  infoStripItem: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  infoStripDivider: {
+    width: 1,
+    backgroundColor: theme.colors.border,
+    marginVertical: 6,
+  },
+  infoStripLabel: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 10,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 3,
+  },
+  infoStripValue: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  // Footer chips
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 10,
+  },
+  miniChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: theme.colors.background,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  miniChipWarn: {
+    backgroundColor: '#FFF4E5',
+    borderColor: '#FDE68A',
+  },
+  miniChipText: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.heading,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+
+  // Notes
+  noteText: {
+    marginTop: 8,
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 12,
+    lineHeight: 18,
+    fontStyle: 'italic',
   },
 });

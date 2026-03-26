@@ -20,9 +20,9 @@ export const theme = {
     chipText: '#17324D',
   },
   radius: {
-    sm: 12,
-    md: 18,
-    lg: 24,
+    sm: 10,
+    md: 14,
+    lg: 20,
   },
   spacing: {
     xs: 8,

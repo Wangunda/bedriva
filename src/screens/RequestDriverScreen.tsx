@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AddressSearchField from '../components/AddressSearchField';
 import Button from '../components/Button';
@@ -36,10 +37,128 @@ import { validateRideRequestForm } from '../utils/validation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RequestDriver'>;
 
+// ── Step header ─────────────────────────────────────────────────────────────
+function StepHeader({ step, title, subtitle }: { step: number; title: string; subtitle?: string }) {
+  return (
+    <View style={stepStyles.row}>
+      <View style={stepStyles.badge}>
+        <Text style={stepStyles.badgeText}>{step}</Text>
+      </View>
+      <View style={stepStyles.text}>
+        <Text style={stepStyles.title}>{title}</Text>
+        {subtitle ? <Text style={stepStyles.subtitle}>{subtitle}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+const stepStyles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    marginBottom: theme.spacing.md,
+  },
+  badge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  badgeText: {
+    color: '#fff',
+    fontFamily: appFonts.heading,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  text: {
+    flex: 1,
+  },
+  title: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  subtitle: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 13,
+    marginTop: 2,
+    lineHeight: 18,
+  },
+});
+
+// ── Summary row ─────────────────────────────────────────────────────────────
+function SummaryRow({
+  icon,
+  label,
+  value,
+  highlight,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  value: string;
+  highlight?: boolean;
+}) {
+  return (
+    <View style={sumStyles.row}>
+      <View style={sumStyles.iconWrap}>
+        <Ionicons
+          name={icon}
+          size={14}
+          color={highlight ? theme.colors.primary : theme.colors.textMuted}
+        />
+      </View>
+      <Text style={sumStyles.label}>{label}</Text>
+      <Text style={[sumStyles.value, highlight && sumStyles.valueHighlight]}>{value}</Text>
+    </View>
+  );
+}
+
+const sumStyles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+    gap: 10,
+  },
+  iconWrap: {
+    width: 22,
+    alignItems: 'center',
+  },
+  label: {
+    flex: 1,
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 13,
+  },
+  value: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'right',
+    maxWidth: '55%',
+  },
+  valueHighlight: {
+    color: theme.colors.primary,
+    fontSize: 16,
+  },
+});
+
 export default function RequestDriverScreen({ navigation }: Props) {
   const { currentCustomer, drivers, createRideRequest, activeRequest } = useAppContext();
   const { network } = useReliabilityContext();
-  const [pickup, setPickup] = useState<Place | null>(serviceLocationToPlace(SERVICE_LOCATIONS[0]));
+
+  const [pickup, setPickup] = useState<Place | null>(
+    serviceLocationToPlace(SERVICE_LOCATIONS[0])
+  );
   const [pickupKey, setPickupKey] = useState<LocationKey | null>(SERVICE_LOCATIONS[0].key);
   const [destination, setDestination] = useState<Place | null>(
     serviceLocationToPlace(SERVICE_LOCATIONS[3])
@@ -47,27 +166,30 @@ export default function RequestDriverScreen({ navigation }: Props) {
   const [destinationKey, setDestinationKey] = useState<LocationKey | null>(
     SERVICE_LOCATIONS[3].key
   );
-  const [selectedDriverId, setSelectedDriverId] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
-  const [mpesaPhone, setMpesaPhone] = useState(currentCustomer?.phone ?? '');
-  const [pickupNotes, setPickupNotes] = useState('');
-  const [destinationNotes, setDestinationNotes] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState<string | null>(null);
-  const [tripPreview, setTripPreview] = useState<TripPreview | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [selectedDriverId, setSelectedDriverId]   = useState('');
+  const [paymentMethod, setPaymentMethod]         = useState<PaymentMethod>('cash');
+  const [mpesaPhone, setMpesaPhone]               = useState(currentCustomer?.phone ?? '');
+  const [pickupNotes, setPickupNotes]             = useState('');
+  const [destinationNotes, setDestinationNotes]   = useState('');
+  const [loading, setLoading]                     = useState(false);
+  const [previewLoading, setPreviewLoading]       = useState(false);
+  const [previewError, setPreviewError]           = useState<string | null>(null);
+  const [tripPreview, setTripPreview]             = useState<TripPreview | null>(null);
+  const [submitError, setSubmitError]             = useState<string | null>(null);
   const [previewRefreshKey, setPreviewRefreshKey] = useState(0);
 
   const rankedDrivers = useMemo(
     () =>
       rankDriversForPickup(
-        drivers.filter((driver) => driver.verificationStatus === 'verified'),
+        drivers.filter((d) => d.verificationStatus === 'verified'),
         pickup
       ),
     [drivers, pickup]
   );
-  const selectedDriver = rankedDrivers.find((driver) => driver.id === selectedDriverId) ?? null;
+
+  const selectedDriver =
+    rankedDrivers.find((d) => d.id === selectedDriverId) ?? null;
+
   const requestValidation = validateRideRequestForm({
     driverId: selectedDriverId,
     pickup,
@@ -79,6 +201,7 @@ export default function RequestDriverScreen({ navigation }: Props) {
     pickupNotes,
     destinationNotes,
   });
+
   const actionState = getRequestActionState({
     loading,
     previewLoading,
@@ -103,16 +226,11 @@ export default function RequestDriverScreen({ navigation }: Props) {
         }
         return;
       }
-
       try {
         setPreviewLoading(true);
         setPreviewError(null);
         const token = await getStoredAuthToken();
-
-        if (!token) {
-          throw new Error('Session expired. Please sign in again.');
-        }
-
+        if (!token) throw new Error('Session expired. Please sign in again.');
         const response = await previewTrip(
           {
             driverId: selectedDriver.id,
@@ -125,27 +243,19 @@ export default function RequestDriverScreen({ navigation }: Props) {
           },
           token
         );
-
-        if (active) {
-          setTripPreview(response.preview);
-        }
+        if (active) setTripPreview(response.preview);
       } catch (error) {
         if (active) {
           setTripPreview(null);
           setPreviewError(getErrorMessage(error));
         }
       } finally {
-        if (active) {
-          setPreviewLoading(false);
-        }
+        if (active) setPreviewLoading(false);
       }
     }
 
     void loadPreview();
-
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [
     destination,
     destinationKey,
@@ -159,12 +269,10 @@ export default function RequestDriverScreen({ navigation }: Props) {
 
   async function handleCreateRequest() {
     setSubmitError(null);
-
     if (!requestValidation.isValid) {
       setSubmitError(requestValidation.formError ?? 'Review the trip details and try again.');
       return;
     }
-
     try {
       setLoading(true);
       const request = await createRideRequest(requestValidation.normalized);
@@ -188,22 +296,14 @@ export default function RequestDriverScreen({ navigation }: Props) {
 
   function handleQuickPickup(locationKey: LocationKey) {
     const location = getLocationByKey(locationKey);
-
-    if (!location) {
-      return;
-    }
-
+    if (!location) return;
     setPickup(serviceLocationToPlace(location));
     setPickupKey(location.key);
   }
 
   function handleQuickDestination(locationKey: LocationKey) {
     const location = getLocationByKey(locationKey);
-
-    if (!location) {
-      return;
-    }
-
+    if (!location) return;
     setDestination(serviceLocationToPlace(location));
     setDestinationKey(location.key);
   }
@@ -218,15 +318,18 @@ export default function RequestDriverScreen({ navigation }: Props) {
         : [pickup.coordinates, destination.coordinates]
       : [];
 
+  // ── Active request guard ──────────────────────────────────────────────────
   if (activeRequest) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.centerCard}>
+        <View style={styles.centerWrap}>
           <StatePanel
             title="You already have an active request"
             description="Finish or close the current trip before requesting another driver."
             actionLabel="Open Active Trip"
-            onAction={() => navigation.replace('DriverMatch', { requestId: activeRequest.id })}
+            onAction={() =>
+              navigation.replace('DriverMatch', { requestId: activeRequest.id })
+            }
           />
         </View>
       </SafeAreaView>
@@ -235,18 +338,27 @@ export default function RequestDriverScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.headerCard}>
-          <Text style={styles.eyebrow}>Driver Request</Text>
-          <Text style={styles.title}>Book a designated driver for your car</Text>
-          <Text style={styles.subtitle}>
-            Search real addresses, use your current location, compare driver ETA, and review
-            the live route before sending a trip request for driver approval.
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ── Page header ─────────────────────────────────────────────── */}
+        <View style={styles.pageHeader}>
+          <Text style={styles.pageEyebrow}>Services</Text>
+          <Text style={styles.pageTitle}>Book a Driver</Text>
+          <Text style={styles.pageSubtitle}>
+            Set your route, choose a driver, and send a request — all in one flow.
           </Text>
         </View>
 
-        <View style={styles.panel}>
-          <Text style={styles.sectionTitle}>Pickup and destination</Text>
+        {/* ── Step 1: Route ────────────────────────────────────────────── */}
+        <View style={styles.card}>
+          <StepHeader
+            step={1}
+            title="Set your route"
+            subtitle="Enter pickup and drop-off addresses or tap a service zone."
+          />
+
           <AddressSearchField
             label="Pickup address"
             placeholder="Search pickup address in Nairobi"
@@ -255,23 +367,23 @@ export default function RequestDriverScreen({ navigation }: Props) {
             onSelect={handlePickupSelect}
             allowCurrentLocation
           />
-          <View style={styles.quickChipRow}>
-            {SERVICE_LOCATIONS.map((location) => (
+          <View style={styles.zoneRow}>
+            {SERVICE_LOCATIONS.map((loc) => (
               <Pressable
-                key={`pickup-${location.key}`}
-                onPress={() => handleQuickPickup(location.key)}
+                key={`p-${loc.key}`}
+                onPress={() => handleQuickPickup(loc.key)}
                 style={[
-                  styles.quickChip,
-                  pickupKey === location.key ? styles.quickChipActive : null,
+                  styles.zoneChip,
+                  pickupKey === loc.key && styles.zoneChipActive,
                 ]}
               >
                 <Text
                   style={[
-                    styles.quickChipText,
-                    pickupKey === location.key ? styles.quickChipTextActive : null,
+                    styles.zoneChipText,
+                    pickupKey === loc.key && styles.zoneChipTextActive,
                   ]}
                 >
-                  {location.name}
+                  {loc.name}
                 </Text>
               </Pressable>
             ))}
@@ -280,28 +392,28 @@ export default function RequestDriverScreen({ navigation }: Props) {
           <AddressSearchField
             label="Destination address"
             placeholder="Search destination address in Nairobi"
-            helperText="You can also tap one of the common Bedriva service zones below."
+            helperText="Tap a common service zone below as a shortcut."
             value={destination}
             onSelect={handleDestinationSelect}
             focusCoordinates={pickup?.coordinates}
           />
-          <View style={styles.quickChipRow}>
-            {SERVICE_LOCATIONS.map((location) => (
+          <View style={styles.zoneRow}>
+            {SERVICE_LOCATIONS.map((loc) => (
               <Pressable
-                key={`destination-${location.key}`}
-                onPress={() => handleQuickDestination(location.key)}
+                key={`d-${loc.key}`}
+                onPress={() => handleQuickDestination(loc.key)}
                 style={[
-                  styles.quickChip,
-                  destinationKey === location.key ? styles.quickChipActive : null,
+                  styles.zoneChip,
+                  destinationKey === loc.key && styles.zoneChipActive,
                 ]}
               >
                 <Text
                   style={[
-                    styles.quickChipText,
-                    destinationKey === location.key ? styles.quickChipTextActive : null,
+                    styles.zoneChipText,
+                    destinationKey === loc.key && styles.zoneChipTextActive,
                   ]}
                 >
-                  {location.name}
+                  {loc.name}
                 </Text>
               </Pressable>
             ))}
@@ -319,44 +431,62 @@ export default function RequestDriverScreen({ navigation }: Props) {
             onChangeText={setDestinationNotes}
             placeholder="Parking bay, visitor instructions, or handover notes"
           />
+        </View>
 
-          <Text style={styles.sectionTitle}>Payment method</Text>
-          <View style={styles.paymentRow}>
-            {(['cash', 'mpesa'] as PaymentMethod[]).map((method) => (
+        {/* ── Step 2: Payment ──────────────────────────────────────────── */}
+        <View style={styles.card}>
+          <StepHeader
+            step={2}
+            title="Payment method"
+            subtitle="Cash is default. M-Pesa requires a valid Kenyan phone number."
+          />
+
+          {(['cash', 'mpesa'] as PaymentMethod[]).map((method) => {
+            const isSelected = paymentMethod === method;
+            return (
               <Pressable
                 key={method}
                 onPress={() => setPaymentMethod(method)}
-                style={[
-                  styles.paymentChip,
-                  paymentMethod === method ? styles.paymentChipActive : null,
-                ]}
+                style={[styles.paymentOption, isSelected && styles.paymentOptionActive]}
               >
-                <Text
+                <View
                   style={[
-                    styles.paymentChipTitle,
-                    paymentMethod === method ? styles.paymentChipTitleActive : null,
+                    styles.paymentRadio,
+                    isSelected && styles.paymentRadioActive,
                   ]}
                 >
-                  {formatPaymentMethod(method)}
-                </Text>
-                <Text
-                  style={[
-                    styles.paymentChipText,
-                    paymentMethod === method ? styles.paymentChipTextActive : null,
-                  ]}
-                >
-                  {method === 'cash'
-                    ? 'Driver collects cash on completion'
-                    : 'Send an M-Pesa prompt and verify payment'}
-                </Text>
+                  {isSelected ? <View style={styles.paymentRadioDot} /> : null}
+                </View>
+                <View style={styles.paymentOptionText}>
+                  <Text
+                    style={[
+                      styles.paymentOptionTitle,
+                      isSelected && styles.paymentOptionTitleActive,
+                    ]}
+                  >
+                    {formatPaymentMethod(method)}
+                  </Text>
+                  <Text style={styles.paymentOptionSub}>
+                    {method === 'cash'
+                      ? 'Driver collects cash on completion'
+                      : 'Send M-Pesa STK push and verify'}
+                  </Text>
+                </View>
+                {isSelected ? (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={20}
+                    color={theme.colors.primary}
+                  />
+                ) : null}
               </Pressable>
-            ))}
-          </View>
+            );
+          })}
 
           {paymentMethod === 'mpesa' ? (
             <Input
               label="M-Pesa payment phone"
-              helperText="Use the Kenyan number that will receive the STK push prompt."
+              helperText="The Kenyan number that will receive the STK push prompt."
               value={mpesaPhone}
               onChangeText={setMpesaPhone}
               keyboardType="phone-pad"
@@ -366,17 +496,29 @@ export default function RequestDriverScreen({ navigation }: Props) {
           ) : null}
         </View>
 
-        <View style={styles.mapCard}>
-          <Text style={styles.sectionTitle}>Route preview</Text>
+        {/* ── Step 3: Route map ────────────────────────────────────────── */}
+        <View style={styles.card}>
+          <StepHeader
+            step={3}
+            title="Route preview"
+            subtitle={
+              tripPreview
+                ? `Driver ETA ${formatDuration(tripPreview.driverEtaMinutes)} · Trip ${formatDuration(tripPreview.estimatedDurationMinutes)}`
+                : 'Select a driver to load the live route preview.'
+            }
+          />
+
           {pickup && destination ? (
-            <RouteMap
-              points={routePoints}
-              pickup={pickup}
-              destination={destination}
-              movingPoint={selectedDriver?.currentLocation}
-              movingLabel={selectedDriver?.fullName ?? 'Driver'}
-              height={280}
-            />
+            <View style={styles.mapWrap}>
+              <RouteMap
+                points={routePoints}
+                pickup={pickup}
+                destination={destination}
+                movingPoint={selectedDriver?.currentLocation}
+                movingLabel={selectedDriver?.fullName ?? 'Driver'}
+                height={260}
+              />
+            </View>
           ) : (
             <StatePanel
               compact
@@ -386,43 +528,40 @@ export default function RequestDriverScreen({ navigation }: Props) {
           )}
 
           {previewError ? (
-            <View style={styles.mapStateWrap}>
+            <View style={styles.mapNote}>
               <StatePanel
                 compact
                 variant={
-                  network.isInternetReachable === false || network.isBackendReachable === false
+                  network.isInternetReachable === false ||
+                  network.isBackendReachable === false
                     ? 'offline'
                     : 'error'
                 }
                 title="Route preview unavailable"
                 description={previewError}
                 actionLabel="Retry Preview"
-                onAction={() => setPreviewRefreshKey((value) => value + 1)}
+                onAction={() => setPreviewRefreshKey((v) => v + 1)}
               />
             </View>
-          ) : (
-            <Text style={styles.mapHelper}>
-              {tripPreview
-                ? `Driver ETA ${formatDuration(
-                    tripPreview.driverEtaMinutes
-                  )}. Trip duration ${formatDuration(
-                    tripPreview.estimatedDurationMinutes
-                  )}.`
-                : 'Address search uses live geocoding when the map provider is configured. Nairobi service zones remain available as a fallback.'}
-            </Text>
-          )}
+          ) : null}
 
           {previewLoading ? (
-            <Text style={styles.mapHelper}>Refreshing live route preview...</Text>
+            <Text style={styles.mapHelper}>Refreshing live route preview…</Text>
+          ) : !previewError && !tripPreview ? (
+            <Text style={styles.mapHelper}>
+              Address search uses live geocoding. Nairobi service zones are always available as a fallback.
+            </Text>
           ) : null}
         </View>
 
-        <View style={styles.panel}>
-          <Text style={styles.sectionTitle}>Available drivers</Text>
-          <Text style={styles.helperText}>
-            Drivers are ranked by live proximity, pricing, and experience when a pickup point is
-            available.
-          </Text>
+        {/* ── Step 4: Choose driver ────────────────────────────────────── */}
+        <View style={styles.card}>
+          <StepHeader
+            step={4}
+            title="Choose a driver"
+            subtitle="Drivers are ranked by proximity, pricing, and experience."
+          />
+
           {rankedDrivers.length === 0 ? (
             <StatePanel
               title="No available drivers"
@@ -430,9 +569,8 @@ export default function RequestDriverScreen({ navigation }: Props) {
             />
           ) : (
             rankedDrivers.map((driver) => {
-              const distanceToPickup = estimateDriverDistanceToPickup(driver, pickup);
-              const serviceZone = getLocationByKey(driver.locationKey);
-
+              const distToPickup = estimateDriverDistanceToPickup(driver, pickup);
+              const zone = getLocationByKey(driver.locationKey);
               return (
                 <DriverCard
                   key={driver.id}
@@ -440,16 +578,14 @@ export default function RequestDriverScreen({ navigation }: Props) {
                   selected={driver.id === selectedDriverId}
                   onPress={() => setSelectedDriverId(driver.id)}
                   actionLabel={
-                    driver.id === selectedDriverId ? 'Selected for request' : 'Tap to request'
+                    driver.id === selectedDriverId
+                      ? 'Selected for request'
+                      : 'Tap to select'
                   }
                   subtitle={
-                    distanceToPickup !== null
-                      ? `${formatDistance(distanceToPickup)} from pickup. ${
-                          driver.currentLocation ? 'Live GPS active.' : `Based in ${serviceZone?.name}.`
-                        }`
-                      : `Based in ${serviceZone?.name}. ${
-                          driver.currentLocation ? 'Live GPS active.' : ''
-                        }`
+                    distToPickup !== null
+                      ? `${formatDistance(distToPickup)} from pickup${driver.currentLocation ? ' · Live GPS' : ''}`
+                      : `Based in ${zone?.name}${driver.currentLocation ? ' · Live GPS' : ''}`
                   }
                 />
               );
@@ -457,58 +593,116 @@ export default function RequestDriverScreen({ navigation }: Props) {
           )}
         </View>
 
-        <View style={styles.summaryCard}>
-          <Text style={styles.sectionTitle}>Request summary</Text>
-          <Text style={styles.summaryLine}>Customer: {currentCustomer?.fullName}</Text>
-          <Text style={styles.summaryLine}>
-            Vehicle: {currentCustomer?.vehicle.makeModel} • {currentCustomer?.vehicle.plateNumber}
-          </Text>
-          <Text style={styles.summaryLine}>
-            Payment method: {formatPaymentMethod(paymentMethod)}
-          </Text>
-          {paymentMethod === 'mpesa' ? (
-            <Text style={styles.summaryLine}>
-              M-Pesa phone: {mpesaPhone || 'Enter the payment phone number'}
-            </Text>
-          ) : null}
-          <Text style={styles.summaryLine}>
-            Selected driver: {selectedDriver?.fullName ?? 'Choose one from the list'}
-          </Text>
-          <Text style={styles.summaryLine}>
-            Workflow: Driver must accept before the trip can begin.
-          </Text>
-          <Text style={styles.summaryLine}>Pickup: {pickup?.name ?? 'Select pickup address'}</Text>
-          <Text style={styles.summaryLine}>
-            Destination: {destination?.name ?? 'Select destination address'}
-          </Text>
-          <Text style={styles.summaryLine}>
-            Quote: {tripPreview ? formatKes(tripPreview.amountKes) : 'Pending route preview'}
-          </Text>
-          <Text style={styles.summaryLine}>
-            Trip distance:{' '}
-            {tripPreview ? formatDistance(tripPreview.tripDistanceKm) : 'Pending route preview'}
-          </Text>
-          <Text style={styles.summaryLine}>
-            Driver ETA:{' '}
-            {tripPreview ? formatDuration(tripPreview.driverEtaMinutes) : 'Pending route preview'}
-          </Text>
-          <Text style={styles.summaryLine}>
-            Estimated duration:{' '}
-            {tripPreview
-              ? formatDuration(tripPreview.estimatedDurationMinutes)
-              : 'Pending route preview'}
-          </Text>
+        {/* ── Step 5: Review & send ─────────────────────────────────────── */}
+        <View style={styles.card}>
+          <StepHeader
+            step={5}
+            title="Review & send"
+            subtitle="Confirm your details before the driver receives your request."
+          />
+
+          <View style={styles.summaryGrid}>
+            <SummaryRow
+              icon="person-outline"
+              label="Customer"
+              value={currentCustomer?.fullName ?? '—'}
+            />
+            <SummaryRow
+              icon="car-outline"
+              label="Vehicle"
+              value={
+                currentCustomer
+                  ? `${currentCustomer.vehicle.makeModel} · ${currentCustomer.vehicle.plateNumber}`
+                  : '—'
+              }
+            />
+            <SummaryRow
+              icon="cash-outline"
+              label="Payment"
+              value={formatPaymentMethod(paymentMethod)}
+            />
+            {paymentMethod === 'mpesa' ? (
+              <SummaryRow
+                icon="phone-portrait-outline"
+                label="M-Pesa phone"
+                value={mpesaPhone || 'Enter phone number'}
+              />
+            ) : null}
+            <SummaryRow
+              icon="navigate-circle-outline"
+              label="Driver"
+              value={selectedDriver?.fullName ?? 'Choose from Step 4'}
+            />
+            <SummaryRow
+              icon="location-outline"
+              label="Pickup"
+              value={pickup?.name ?? 'Select pickup'}
+            />
+            <SummaryRow
+              icon="flag-outline"
+              label="Drop-off"
+              value={destination?.name ?? 'Select destination'}
+            />
+            <SummaryRow
+              icon="pricetag-outline"
+              label="Quote"
+              value={tripPreview ? formatKes(tripPreview.amountKes) : 'Pending preview'}
+              highlight
+            />
+            <SummaryRow
+              icon="resize-outline"
+              label="Distance"
+              value={
+                tripPreview ? formatDistance(tripPreview.tripDistanceKm) : 'Pending'
+              }
+            />
+            <SummaryRow
+              icon="time-outline"
+              label="Driver ETA"
+              value={
+                tripPreview
+                  ? formatDuration(tripPreview.driverEtaMinutes)
+                  : 'Pending'
+              }
+            />
+            <SummaryRow
+              icon="hourglass-outline"
+              label="Trip duration"
+              value={
+                tripPreview
+                  ? formatDuration(tripPreview.estimatedDurationMinutes)
+                  : 'Pending'
+              }
+            />
+          </View>
+
+          {/* Error / notice */}
           {submitError || actionState.notice ? (
-            <View style={styles.requestIssueCard}>
-              <Text style={styles.requestIssueTitle}>
-                {submitError ? 'Request issue' : 'Ready check'}
+            <View
+              style={[
+                styles.noticeCard,
+                submitError ? styles.noticeCardError : styles.noticeCardInfo,
+              ]}
+            >
+              <Ionicons
+                name={submitError ? 'alert-circle-outline' : 'information-circle-outline'}
+                size={16}
+                color={submitError ? theme.colors.danger : theme.colors.primary}
+              />
+              <Text
+                style={[
+                  styles.noticeText,
+                  submitError ? styles.noticeTextError : styles.noticeTextInfo,
+                ]}
+              >
+                {submitError ?? actionState.notice}
               </Text>
-              <Text style={styles.requestIssueText}>{submitError ?? actionState.notice}</Text>
             </View>
           ) : null}
-          <View style={styles.summarySpacer} />
+
+          <View style={styles.submitSpacer} />
           <Button
-            title="Send Request and Open Tracking"
+            title="Send Request & Open Tracking"
             loading={loading}
             onPress={handleCreateRequest}
             disabled={actionState.disabled}
@@ -525,131 +719,146 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   content: {
-    padding: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxl,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: 110,
   },
-  headerCard: {
-    backgroundColor: theme.colors.backgroundStrong,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.xl,
-    ...theme.shadow,
+  centerWrap: {
+    flex: 1,
+    margin: theme.spacing.xl,
+    justifyContent: 'center',
   },
-  eyebrow: {
-    color: '#9FB8D2',
+
+  // ── Page header ──────────────────────────────────────────────────────────
+  pageHeader: {
+    marginBottom: theme.spacing.lg,
+  },
+  pageEyebrow: {
+    color: theme.colors.primary,
     fontFamily: appFonts.heading,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.8,
+    letterSpacing: 1,
     textTransform: 'uppercase',
+    marginBottom: 4,
   },
-  title: {
-    marginTop: theme.spacing.sm,
-    color: theme.colors.textInverse,
+  pageTitle: {
+    color: theme.colors.text,
     fontFamily: appFonts.heading,
     fontSize: 28,
     fontWeight: '800',
-    lineHeight: 34,
   },
-  subtitle: {
-    marginTop: theme.spacing.sm,
-    color: '#D6E3F2',
-    fontFamily: appFonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  panel: {
-    marginTop: theme.spacing.xl,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: theme.spacing.xl,
-    ...theme.shadow,
-  },
-  sectionTitle: {
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: theme.spacing.sm,
-  },
-  quickChipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.sm,
-    marginTop: -4,
-    marginBottom: theme.spacing.md,
-  },
-  quickChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surfaceMuted,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  quickChipActive: {
-    borderColor: theme.colors.primary,
-    backgroundColor: '#DCE7F9',
-  },
-  quickChipText: {
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  quickChipTextActive: {
-    color: theme.colors.primaryDark,
-  },
-  helperText: {
-    marginBottom: theme.spacing.md,
+  pageSubtitle: {
     color: theme.colors.textMuted,
     fontFamily: appFonts.body,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 14,
+    marginTop: 4,
+    lineHeight: 20,
   },
-  paymentRow: {
-    marginBottom: theme.spacing.md,
-    gap: theme.spacing.sm,
-  },
-  paymentChip: {
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surfaceMuted,
-    padding: theme.spacing.md,
-  },
-  paymentChipActive: {
-    borderColor: theme.colors.primary,
-    backgroundColor: '#DCE7F9',
-  },
-  paymentChipTitle: {
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  paymentChipTitleActive: {
-    color: theme.colors.primaryDark,
-  },
-  paymentChipText: {
-    marginTop: 6,
-    color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  paymentChipTextActive: {
-    color: theme.colors.primaryDark,
-  },
-  mapCard: {
-    marginTop: theme.spacing.xl,
+
+  // ── Section card ──────────────────────────────────────────────────────────
+  card: {
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.lg,
     borderWidth: 1,
     borderColor: theme.colors.border,
     padding: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
     ...theme.shadow,
+  },
+
+  // ── Zone chips ────────────────────────────────────────────────────────────
+  zoneRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+    marginTop: -2,
+    marginBottom: theme.spacing.md,
+  },
+  zoneChip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  zoneChipActive: {
+    borderColor: theme.colors.primary,
+    backgroundColor: '#EEF3FB',
+  },
+  zoneChipText: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.heading,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  zoneChipTextActive: {
+    color: theme.colors.primary,
+  },
+
+  // ── Payment options ───────────────────────────────────────────────────────
+  paymentOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: theme.radius.md,
+    borderWidth: 1.5,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+    padding: theme.spacing.md,
+    marginBottom: 10,
+  },
+  paymentOptionActive: {
+    borderColor: theme.colors.primary,
+    backgroundColor: '#EEF3FB',
+  },
+  paymentRadio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: theme.colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  paymentRadioActive: {
+    borderColor: theme.colors.primary,
+  },
+  paymentRadioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: theme.colors.primary,
+  },
+  paymentOptionText: {
+    flex: 1,
+  },
+  paymentOptionTitle: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  paymentOptionTitleActive: {
+    color: theme.colors.primary,
+  },
+  paymentOptionSub: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 12,
+    marginTop: 3,
+  },
+
+  // ── Map ───────────────────────────────────────────────────────────────────
+  mapWrap: {
+    borderRadius: theme.radius.md,
+    overflow: 'hidden',
+    marginBottom: theme.spacing.sm,
+  },
+  mapNote: {
+    marginTop: theme.spacing.sm,
   },
   mapHelper: {
     marginTop: theme.spacing.sm,
@@ -658,52 +867,46 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
-  mapStateWrap: {
-    marginTop: theme.spacing.sm,
+
+  // ── Summary grid ──────────────────────────────────────────────────────────
+  summaryGrid: {
+    marginBottom: theme.spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
   },
-  summaryCard: {
-    marginTop: theme.spacing.xl,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: theme.spacing.xl,
-    ...theme.shadow,
-  },
-  summaryLine: {
-    marginTop: 6,
-    color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  requestIssueCard: {
-    marginTop: theme.spacing.md,
+
+  // ── Notice card ───────────────────────────────────────────────────────────
+  noticeCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
     borderRadius: theme.radius.md,
     borderWidth: 1,
-    borderColor: '#DCE7F9',
-    backgroundColor: '#F8FBFF',
     padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
   },
-  requestIssueTitle: {
-    color: theme.colors.primaryDark,
-    fontFamily: appFonts.heading,
-    fontSize: 14,
-    fontWeight: '700',
+  noticeCardError: {
+    backgroundColor: '#FFF4F1',
+    borderColor: '#FECACA',
   },
-  requestIssueText: {
-    marginTop: 6,
-    color: theme.colors.textMuted,
+  noticeCardInfo: {
+    backgroundColor: '#EEF3FB',
+    borderColor: '#BFDBFE',
+  },
+  noticeText: {
+    flex: 1,
     fontFamily: appFonts.body,
     fontSize: 13,
     lineHeight: 19,
   },
-  summarySpacer: {
-    height: theme.spacing.lg,
+  noticeTextError: {
+    color: theme.colors.danger,
   },
-  centerCard: {
-    flex: 1,
-    margin: theme.spacing.xl,
-    justifyContent: 'center',
+  noticeTextInfo: {
+    color: theme.colors.primaryDark,
+  },
+
+  submitSpacer: {
+    height: 4,
   },
 });

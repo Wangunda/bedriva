@@ -15,6 +15,7 @@ type DriverCardProps = {
   selected?: boolean;
   onPress?: () => void;
   actionLabel?: string;
+  compact?: boolean;
 };
 
 function getInitials(name: string) {
@@ -32,7 +33,41 @@ export default function DriverCard({
   selected,
   onPress,
   actionLabel,
+  compact,
 }: DriverCardProps) {
+  if (compact) {
+    return (
+      <Pressable
+        disabled={!onPress}
+        style={({ pressed }) => [
+          styles.compactCard,
+          pressed && onPress ? styles.pressedCard : null,
+        ]}
+        onPress={onPress}
+      >
+        {driver.profileImageUri ? (
+          <Image source={{ uri: driver.profileImageUri }} style={styles.compactAvatar} />
+        ) : (
+          <View style={[styles.compactAvatar, styles.avatarFallback]}>
+            <Text style={styles.compactAvatarText}>{getInitials(driver.fullName)}</Text>
+          </View>
+        )}
+        <View style={styles.compactBody}>
+          <Text style={styles.compactName} numberOfLines={1}>{driver.fullName}</Text>
+          <Text style={styles.compactMeta} numberOfLines={1}>
+            {formatRating(driver.averageRating, driver.reviewCount)}  ·  {formatKes(driver.feePerKm)}/km
+            {subtitle ? `  ·  ${subtitle}` : ''}
+          </Text>
+        </View>
+        <View style={[styles.badge, driver.available ? styles.badgeOpen : styles.badgeBusy]}>
+          <Text style={[styles.badgeText, driver.available ? styles.badgeTextOpen : styles.badgeTextBusy]}>
+            {driver.available ? 'Free' : 'Busy'}
+          </Text>
+        </View>
+      </Pressable>
+    );
+  }
+
   return (
     <Pressable
       disabled={!onPress}
@@ -104,6 +139,45 @@ export default function DriverCard({
 }
 
 const styles = StyleSheet.create({
+  compactCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 10,
+    marginBottom: 8,
+    gap: theme.spacing.sm,
+  },
+  compactAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    flexShrink: 0,
+  },
+  compactAvatarText: {
+    color: theme.colors.textInverse,
+    fontFamily: appFonts.heading,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  compactBody: {
+    flex: 1,
+  },
+  compactName: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  compactMeta: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 12,
+    marginTop: 1,
+  },
   card: {
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.lg,

@@ -269,6 +269,84 @@ async function seedDrivers() {
   }
 }
 
+async function seedCustomers() {
+  const timestamp = now();
+  const customer = {
+    id: 'seed-customer-demo',
+    fullName: 'Demo Customer',
+    idNumber: '30000001',
+    phone: '+254700000001',
+    email: 'demo@bedriva.co.ke',
+    profileImageUri:
+      'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80',
+    emergencyContactName: 'Bedriva Support',
+    emergencyContactPhone: '+254700000999',
+    pin: '1234',
+    vehicle: {
+      plateNumber: 'KCA 001A',
+      makeModel: 'Toyota Fielder',
+      color: 'Silver',
+      details: 'Demo vehicle for testing the Bedriva platform.',
+      imageUri:
+        'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=400&q=80',
+    },
+  };
+
+  await run(
+    `
+      INSERT INTO customers (
+        id,
+        full_name,
+        id_number,
+        phone,
+        email,
+        profile_image_uri,
+        emergency_contact_name,
+        emergency_contact_phone,
+        pin_hash,
+        created_at,
+        updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
+    [
+      customer.id,
+      customer.fullName,
+      customer.idNumber,
+      customer.phone,
+      customer.email,
+      customer.profileImageUri,
+      customer.emergencyContactName,
+      customer.emergencyContactPhone,
+      bcrypt.hashSync(customer.pin, 10),
+      timestamp,
+      timestamp,
+    ]
+  );
+
+  await run(
+    `
+      INSERT INTO vehicles (
+        customer_id,
+        plate_number,
+        make_model,
+        color,
+        details,
+        image_uri
+      )
+      VALUES (?, ?, ?, ?, ?, ?)
+    `,
+    [
+      customer.id,
+      customer.vehicle.plateNumber,
+      customer.vehicle.makeModel,
+      customer.vehicle.color,
+      customer.vehicle.details,
+      customer.vehicle.imageUri,
+    ]
+  );
+}
+
 async function seedAdmins() {
   const timestamp = now();
 
@@ -653,6 +731,12 @@ const migrations = [
 
       if (!adminCountRow || Number(adminCountRow.count) === 0) {
         await seedAdmins();
+      }
+
+      const customerCountRow = await get('SELECT COUNT(*) AS count FROM customers');
+
+      if (!customerCountRow || Number(customerCountRow.count) === 0) {
+        await seedCustomers();
       }
 
       const drivers = await all(

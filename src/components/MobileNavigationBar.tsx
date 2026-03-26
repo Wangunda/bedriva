@@ -44,26 +44,24 @@ const ROUTE_LABELS: Partial<Record<keyof RootStackParamList, string>> = {
   NotFound: 'Not Found',
 };
 
-const PRIMARY_TABS: (keyof RootStackParamList)[] = ['Home', 'RequestDriver', 'TripHistory', 'Profile'];
+const PRIMARY_TABS: (keyof RootStackParamList)[] = [
+  'Home',
+  'RequestDriver',
+  'TripHistory',
+  'Profile',
+];
 
 function getCurrentLabel(routeName?: keyof RootStackParamList) {
-  if (!routeName) {
-    return 'Bedriva';
-  }
-
+  if (!routeName) return 'Bedriva';
   return ROUTE_LABELS[routeName] ?? routeName;
 }
 
 function navigateToTab(navigationRef: NavigationRefLike, tab: MobileTab) {
-  if (!navigationRef.isReady() || tab.disabled) {
-    return;
-  }
-
+  if (!navigationRef.isReady() || tab.disabled) return;
   if (tab.params === undefined) {
     navigationRef.navigate(tab.routeName);
     return;
   }
-
   navigationRef.navigate(tab.routeName, tab.params);
 }
 
@@ -75,9 +73,7 @@ export default function MobileNavigationBar({ currentRouteName, navigationRef }:
   const isPhoneWidth = width < 900;
   const shouldRenderTabs = isPhoneWidth && Boolean(session) && session?.role !== 'admin';
 
-  if (!shouldRenderTabs || !session) {
-    return null;
-  }
+  if (!shouldRenderTabs || !session) return null;
 
   const tabs: MobileTab[] =
     session.role === 'customer'
@@ -163,38 +159,39 @@ export default function MobileNavigationBar({ currentRouteName, navigationRef }:
         ];
 
   const activeTabKey =
-    tabs.find((tab) => currentRouteName && tab.activeRouteNames.includes(currentRouteName))?.key ??
-    undefined;
+    tabs.find(
+      (tab) => currentRouteName && tab.activeRouteNames.includes(currentRouteName)
+    )?.key ?? undefined;
+
   const canGoBack = navigationRef.isReady() && navigationRef.canGoBack();
   const shouldShowBackRow =
-    canGoBack && currentRouteName !== undefined && !PRIMARY_TABS.includes(currentRouteName);
+    canGoBack &&
+    currentRouteName !== undefined &&
+    !PRIMARY_TABS.includes(currentRouteName);
 
   return (
     <View
-      style={[
-        styles.outer,
-        {
-          paddingBottom: Math.max(insets.bottom, theme.spacing.sm),
-        },
-      ]}
+      style={[styles.outer, { paddingBottom: Math.max(insets.bottom, 10) }]}
       accessibilityRole="toolbar"
       accessibilityLabel="Bottom navigation"
     >
+      {/* ── Back row ──────────────────────────────────────────────────────── */}
       {shouldShowBackRow ? (
-        <View style={styles.utilityRow}>
+        <View style={styles.backRow}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            accessibilityHint="Returns to the previous screen"
             onPress={() => navigationRef.goBack()}
-            style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
+            style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.backButtonText}>Back</Text>
+            <Ionicons name="chevron-back" size={15} color={theme.colors.primary} />
+            <Text style={styles.backBtnText}>Back</Text>
           </Pressable>
-          <Text style={styles.currentScreenText}>{getCurrentLabel(currentRouteName)}</Text>
+          <Text style={styles.screenLabel}>{getCurrentLabel(currentRouteName)}</Text>
         </View>
       ) : null}
 
+      {/* ── Tab bar ───────────────────────────────────────────────────────── */}
       <View style={styles.bar}>
         {tabs.map((tab) => {
           const isActive = activeTabKey === tab.key;
@@ -205,35 +202,39 @@ export default function MobileNavigationBar({ currentRouteName, navigationRef }:
               accessibilityRole="button"
               accessibilityLabel={tab.label}
               accessibilityHint={tab.accessibilityHint}
-              accessibilityState={{
-                selected: isActive,
-                disabled: Boolean(tab.disabled),
-              }}
+              accessibilityState={{ selected: isActive, disabled: Boolean(tab.disabled) }}
               disabled={tab.disabled}
               onPress={() => navigateToTab(navigationRef, tab)}
               style={({ pressed }) => [
-                styles.tabButton,
-                isActive ? styles.tabButtonActive : null,
-                tab.disabled ? styles.tabButtonDisabled : null,
-                pressed && !tab.disabled ? styles.pressed : null,
+                styles.tabBtn,
+                tab.disabled && styles.tabBtnDisabled,
+                pressed && !tab.disabled && styles.pressed,
               ]}
             >
-              <Ionicons
-                name={isActive ? tab.activeIcon : tab.icon}
-                size={20}
-                color={
-                  tab.disabled
-                    ? theme.colors.textMuted
-                    : isActive
-                      ? theme.colors.primaryDark
-                      : theme.colors.textMuted
-                }
-              />
+              {/* Active pill indicator */}
+              <View style={[styles.activePill, isActive && styles.activePillVisible]} />
+
+              {/* Icon */}
+              <View style={[styles.iconWrap, isActive && styles.iconWrapActive]}>
+                <Ionicons
+                  name={isActive ? tab.activeIcon : tab.icon}
+                  size={22}
+                  color={
+                    tab.disabled
+                      ? theme.colors.border
+                      : isActive
+                        ? theme.colors.primary
+                        : theme.colors.textMuted
+                  }
+                />
+              </View>
+
+              {/* Label */}
               <Text
                 style={[
                   styles.tabLabel,
-                  isActive ? styles.tabLabelActive : null,
-                  tab.disabled ? styles.tabLabelDisabled : null,
+                  isActive && styles.tabLabelActive,
+                  tab.disabled && styles.tabLabelDisabled,
                 ]}
               >
                 {tab.label}
@@ -248,90 +249,104 @@ export default function MobileNavigationBar({ currentRouteName, navigationRef }:
 
 const styles = StyleSheet.create({
   outer: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.sm,
-    backgroundColor: theme.colors.background,
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: 6,
+    backgroundColor: theme.colors.surface,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
-    gap: theme.spacing.sm,
+    gap: 0,
   },
-  utilityRow: {
-    minHeight: 44,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
+
+  // ── Back row ───────────────────────────────────────────────────────────────
+  backRow: {
+    height: 38,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: 4,
+    marginBottom: 2,
   },
-  backButton: {
-    minHeight: 34,
-    paddingHorizontal: theme.spacing.md,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surfaceMuted,
+  backBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 3,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#EEF3FB',
   },
-  backButtonText: {
-    color: theme.colors.primaryDark,
+  backBtnText: {
+    color: theme.colors.primary,
     fontFamily: appFonts.heading,
     fontSize: 13,
     fontWeight: '700',
   },
-  currentScreenText: {
+  screenLabel: {
     color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 12,
-    lineHeight: 18,
+    fontFamily: appFonts.heading,
+    fontSize: 13,
+    fontWeight: '600',
   },
+
+  // ── Tab bar ────────────────────────────────────────────────────────────────
   bar: {
-    minHeight: 82,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
     flexDirection: 'row',
-    alignItems: 'stretch',
-    justifyContent: 'space-between',
-    padding: theme.spacing.xs,
-    gap: theme.spacing.xs,
-    ...theme.shadow,
+    alignItems: 'flex-start',
+    justifyContent: 'space-around',
+    paddingTop: 4,
+    paddingBottom: 2,
   },
-  tabButton: {
+  tabBtn: {
     flex: 1,
-    minHeight: 72,
-    borderRadius: theme.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: theme.spacing.xs,
-    paddingVertical: theme.spacing.sm,
-    backgroundColor: theme.colors.surface,
+    paddingVertical: 2,
+    gap: 4,
   },
-  tabButtonActive: {
-    backgroundColor: '#DCE7F9',
+  tabBtnDisabled: {
+    opacity: 0.38,
   },
-  tabButtonDisabled: {
-    opacity: 0.5,
+
+  // Active indicator pill at the top of each tab
+  activePill: {
+    width: 20,
+    height: 3,
+    borderRadius: 999,
+    backgroundColor: 'transparent',
+    marginBottom: 4,
   },
+  activePillVisible: {
+    backgroundColor: theme.colors.primary,
+  },
+
+  iconWrap: {
+    width: 44,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconWrapActive: {
+    backgroundColor: '#EEF3FB',
+  },
+
   tabLabel: {
-    marginTop: 6,
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 14,
-    fontWeight: '700',
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 11,
     textAlign: 'center',
+    letterSpacing: 0.1,
   },
   tabLabelActive: {
-    color: theme.colors.primaryDark,
+    color: theme.colors.primary,
+    fontFamily: appFonts.heading,
+    fontWeight: '700',
   },
   tabLabelDisabled: {
-    color: theme.colors.textMuted,
+    color: theme.colors.border,
   },
   pressed: {
-    transform: [{ scale: 0.98 }],
+    opacity: 0.6,
+    transform: [{ scale: 0.95 }],
   },
 });

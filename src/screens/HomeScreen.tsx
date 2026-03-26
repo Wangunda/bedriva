@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -8,11 +7,12 @@ import {
   Switch,
   Text,
   View,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AvatarBadge from '../components/AvatarBadge';
-import Button from '../components/Button';
 import DriverCard from '../components/DriverCard';
 import StatePanel from '../components/StatePanel';
 import { getLocationByKey } from '../constants/locations';
@@ -20,18 +20,68 @@ import { appFonts, theme } from '../constants/theme';
 import { useAppContext } from '../context/AppContext';
 import { RootStackParamList } from '../navigation';
 import {
-  formatDateTime,
-  formatDriverVerificationStatus,
   formatKes,
-  formatPaymentMethod,
-  formatPaymentStatus,
-  formatPayoutStatus,
-  formatRating,
   formatRelativeTime,
   formatRideStatus,
+  formatDriverVerificationStatus,
+  formatRating,
 } from '../utils/formatters';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
+
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+// ── Nav Row ────────────────────────────────────────────────────────────────
+type NavRowProps = {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  sublabel?: string;
+  color: string;
+  onPress: () => void;
+  badge?: string | number;
+  disabled?: boolean;
+  last?: boolean;
+};
+
+function NavRow({ icon, label, sublabel, color, onPress, badge, disabled, last }: NavRowProps) {
+  return (
+    <>
+      <Pressable
+        onPress={onPress}
+        disabled={disabled}
+        style={({ pressed }) => [
+          styles.navRow,
+          disabled && styles.navRowDisabled,
+          pressed && !disabled && styles.navRowPressed,
+        ]}
+      >
+        <View style={[styles.navRowIcon, { backgroundColor: color + '18' }]}>
+          <Ionicons name={icon} size={20} color={color} />
+          {badge ? (
+            <View style={[styles.navRowBadge, { backgroundColor: color }]}>
+              <Text style={styles.navRowBadgeText}>{String(badge)}</Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.navRowBody}>
+          <Text style={styles.navRowLabel}>{label}</Text>
+          {sublabel ? <Text style={styles.navRowSublabel}>{sublabel}</Text> : null}
+        </View>
+        <Ionicons
+          name="chevron-forward"
+          size={16}
+          color={disabled ? theme.colors.border : theme.colors.border}
+        />
+      </Pressable>
+      {!last && <View style={styles.navRowDivider} />}
+    </>
+  );
+}
 
 export default function HomeScreen({ navigation }: Props) {
   const {
@@ -42,17 +92,15 @@ export default function HomeScreen({ navigation }: Props) {
     requests,
     payments,
     payouts,
-    reviews,
+    alerts,
     tripShares,
     supportReports,
-    alerts,
     activeRequest,
     toggleDriverAvailability,
     refreshState,
     logout,
     getDriverById,
     getPaymentByRequestId,
-    getPayoutByRequestId,
   } = useAppContext();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -62,71 +110,18 @@ export default function HomeScreen({ navigation }: Props) {
     try {
       await refreshState();
     } catch {
-      // ignore — background refresh failure should not alert the user
+      // silent
     } finally {
       setRefreshing(false);
     }
   }
-
-  const relevantAlerts = alerts.filter((alert) => alert.recipientId === session?.userId);
-  const availableDrivers = drivers.filter(
-    (driver) => driver.available && driver.verificationStatus === 'verified'
-  );
-  const driverTrips = requests.filter((request) => request.driverId === currentDriver?.id);
-  const customerTripShares = tripShares.filter((share) => share.customerId === currentCustomer?.id);
-  const customerSupportReports = supportReports.filter(
-    (report) => report.reporterId === currentCustomer?.id
-  );
-  const driverSupportReports = supportReports.filter(
-    (report) => report.requestId && driverTrips.some((request) => request.id === report.requestId)
-  );
-  const driverReviews = reviews.filter((review) => review.driverId === currentDriver?.id);
-  const pendingDriverTrips = driverTrips.filter((request) => request.status === 'pending');
-  const completedDriverTrips = driverTrips.filter((request) => request.status === 'completed');
-  const closedDriverTrips = driverTrips.filter(
-    (request) =>
-      request.status === 'completed' ||
-      request.status === 'cancelled' ||
-      request.status === 'rejected'
-  );
-  const cancelledDriverTrips = driverTrips.filter(
-    (request) => request.status === 'cancelled' || request.status === 'rejected'
-  );
-  const confirmedDriverPayments = payments.filter(
-    (payment) =>
-      payment.status === 'confirmed' &&
-      driverTrips.some((request) => request.id === payment.requestId)
-  );
-  const totalDriverPaymentVolume = confirmedDriverPayments.reduce(
-    (sum, payment) => sum + payment.amountKes,
-    0
-  );
-  const driverPayouts = payouts.filter((payout) => payout.driverId === currentDriver?.id);
-  const settledDriverPayouts = driverPayouts.filter((payout) => payout.status === 'paid');
-  const pendingDriverPayouts = driverPayouts.filter(
-    (payout) => payout.status === 'pending' || payout.status === 'processing'
-  );
-  const settledDriverEarnings = settledDriverPayouts.reduce(
-    (sum, payout) => sum + payout.driverAmountKes,
-    0
-  );
-  const pendingDriverEarnings = pendingDriverPayouts.reduce(
-    (sum, payout) => sum + payout.driverAmountKes,
-    0
-  );
-  const averageDriverPayout = completedDriverTrips.length
-    ? settledDriverEarnings / completedDriverTrips.length
-    : 0;
-  const completionRate = closedDriverTrips.length
-    ? Math.round((completedDriverTrips.length / closedDriverTrips.length) * 100)
-    : 0;
 
   async function handleAvailabilityToggle(value: boolean) {
     try {
       await toggleDriverAvailability(value);
     } catch (error) {
       Alert.alert(
-        'Availability could not be updated',
+        'Could not update availability',
         error instanceof Error ? error.message : 'Please try again.'
       );
     }
@@ -136,360 +131,430 @@ export default function HomeScreen({ navigation }: Props) {
     await logout();
   }
 
+  const myAlerts = alerts.filter((a) => a.recipientId === session?.userId);
+  const unreadAlerts = myAlerts.filter((a) => a.deliveryStatus !== 'delivered').length;
+
+  // ─── CUSTOMER VARS ─────────────────────────────────────────────────────
+  const availableDrivers = drivers.filter(
+    (d) => d.available && d.verificationStatus === 'verified'
+  );
+  const myShares = tripShares.filter((s) => s.customerId === currentCustomer?.id);
   const currentAssignedDriver = activeRequest ? getDriverById(activeRequest.driverId) : undefined;
+  const activePayment = activeRequest ? getPaymentByRequestId(activeRequest.id) : undefined;
+
+  // ─── DRIVER VARS ───────────────────────────────────────────────────────
+  const driverTrips = requests.filter((r) => r.driverId === currentDriver?.id);
+  const pendingTrips = driverTrips.filter((r) => r.status === 'pending');
+  const completedTrips = driverTrips.filter((r) => r.status === 'completed');
+  const driverPayouts = payouts.filter((p) => p.driverId === currentDriver?.id);
+  const settledEarnings = driverPayouts
+    .filter((p) => p.status === 'paid')
+    .reduce((s, p) => s + p.driverAmountKes, 0);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={theme.colors.primary}
+          />
         }
       >
+
+        {/* ── CUSTOMER ──────────────────────────────────────────────────── */}
         {session?.role === 'customer' && currentCustomer ? (
           <>
-            <View style={styles.hero}>
-              <View style={styles.heroHeader}>
-                <View>
-                  <Text style={styles.eyebrow}>Customer Dashboard</Text>
-                  <Text style={styles.heroTitle}>{currentCustomer.fullName}</Text>
-                  <Text style={styles.heroSubtitle}>
-                    {currentCustomer.vehicle.makeModel} • {currentCustomer.vehicle.plateNumber}
-                  </Text>
-                  <Text style={styles.heroSubtitle}>
-                    Emergency contact:{' '}
-                    {currentCustomer.emergencyContact
-                      ? currentCustomer.emergencyContact.name
-                      : 'Not set yet'}
-                  </Text>
-                </View>
-                <AvatarBadge
-                  fullName={currentCustomer.fullName}
-                  imageUri={currentCustomer.profileImageUri}
-                />
+            {/* Header */}
+            <View style={styles.header}>
+              <View style={styles.headerLeft}>
+                <Text style={styles.greeting}>{getGreeting()}</Text>
+                <Text style={styles.headerName}>{currentCustomer.fullName.split(' ')[0]}</Text>
               </View>
-
-              <View style={styles.metricRow}>
-                <View style={styles.metricCard}>
-                  <Text style={styles.metricValue}>{availableDrivers.length}</Text>
-                  <Text style={styles.metricLabel}>Available drivers</Text>
-                </View>
-                <View style={styles.metricCard}>
-                  <Text style={styles.metricValue}>{relevantAlerts.length}</Text>
-                  <Text style={styles.metricLabel}>Notifications</Text>
-                </View>
-                <View style={styles.metricCard}>
-                  <Text style={styles.metricValue}>{customerTripShares.length}</Text>
-                  <Text style={styles.metricLabel}>Shared trips</Text>
-                </View>
-              </View>
-
-              <View style={styles.actionRow}>
-                <Button
-                  title={activeRequest ? 'View Active Trip' : 'Request a Driver'}
-                  onPress={() =>
-                    activeRequest
-                      ? navigation.navigate('DriverMatch', { requestId: activeRequest.id })
-                      : navigation.navigate('RequestDriver')
-                  }
-                />
-              </View>
-
-              <View style={styles.quickRow}>
-                <Pressable
-                  style={styles.quickLink}
-                  onPress={() => navigation.navigate('Profile')}
-                >
-                  <Text style={styles.quickTitle}>Profile & Settings</Text>
-                  <Text style={styles.quickText}>
-                    Edit car, avatar, emergency contact, and account details.
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={styles.quickLink}
-                  onPress={() => navigation.navigate('Alerts')}
-                >
-                  <Text style={styles.quickTitle}>Notifications</Text>
-                  <Text style={styles.quickText}>Review request, payment, push, and SMS updates.</Text>
-                </Pressable>
-              </View>
+              <AvatarBadge
+                fullName={currentCustomer.fullName}
+                imageUri={currentCustomer.profileImageUri}
+                size={44}
+              />
             </View>
 
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionTitle}>Safety overview</Text>
-              <Text style={styles.sectionMeta}>
-                Emergency contact:{' '}
-                {currentCustomer.emergencyContact
-                  ? `${currentCustomer.emergencyContact.name} • ${currentCustomer.emergencyContact.phone}`
-                  : 'Add one in Profile to enable faster trip sharing.'}
-              </Text>
-              <Text style={styles.sectionMeta}>
-                Shared trips: {customerTripShares.length} • Support cases: {customerSupportReports.length}
-              </Text>
-            </View>
-
+            {/* Active trip banner */}
             {activeRequest ? (
-              <View style={styles.sectionCard}>
-                <Text style={styles.sectionTitle}>Active driver request</Text>
-                <Text style={styles.sectionBody}>
-                  {activeRequest.pickup.name} to {activeRequest.destination.name}
-                </Text>
-                <Text style={styles.sectionMeta}>
-                  Driver: {currentAssignedDriver?.fullName ?? 'Assigned'} • Status:{' '}
-                  {formatRideStatus(activeRequest.status)} • Payment:{' '}
-                  {formatPaymentMethod(activeRequest.paymentMethod)}
-                </Text>
-                <Text style={styles.sectionMeta}>
-                  Quote: {formatKes(activeRequest.quotedAmountKes)} • Created:{' '}
-                  {formatDateTime(activeRequest.createdAt)}
-                </Text>
-                {getPaymentByRequestId(activeRequest.id) ? (
-                  <Text style={styles.sectionMeta}>
-                    Payment state:{' '}
-                    {formatPaymentStatus(getPaymentByRequestId(activeRequest.id)!.status)}
+              <Pressable
+                style={styles.activeBanner}
+                onPress={() =>
+                  navigation.navigate('DriverMatch', { requestId: activeRequest.id })
+                }
+              >
+                <View style={styles.activeDot} />
+                <View style={styles.activeBannerText}>
+                  <Text style={styles.activeBannerTitle}>
+                    {formatRideStatus(activeRequest.status)} —{' '}
+                    {currentAssignedDriver?.fullName ?? 'Driver assigned'}
                   </Text>
-                ) : null}
-                {activeRequest.arrivedAt ? (
-                  <Text style={styles.sectionMeta}>
-                    Driver arrived: {formatDateTime(activeRequest.arrivedAt)}
+                  <Text style={styles.activeBannerSub}>
+                    {activeRequest.pickup.name} → {activeRequest.destination.name}
+                    {activePayment ? '  ·  Payment recorded' : ''}
                   </Text>
-                ) : null}
-              <View style={styles.cardSpacer} />
-                <Button
-                  title="Open Live Tracking"
-                  onPress={() => navigation.navigate('DriverMatch', { requestId: activeRequest.id })}
-                />
-              </View>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={theme.colors.success} />
+              </Pressable>
             ) : null}
 
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Available drivers</Text>
-              <Pressable onPress={() => navigation.navigate('RequestDriver')}>
-                <Text style={styles.inlineLink}>Book now</Text>
-              </Pressable>
+            {/* Primary CTA */}
+            <Pressable
+              style={[styles.primaryCta, activeRequest && styles.primaryCtaActive]}
+              onPress={() =>
+                activeRequest
+                  ? navigation.navigate('DriverMatch', { requestId: activeRequest.id })
+                  : navigation.navigate('RequestDriver')
+              }
+            >
+              <View style={styles.primaryCtaContent}>
+                <View style={styles.primaryCtaIconWrap}>
+                  <Ionicons
+                    name={activeRequest ? 'navigate' : 'car-sport'}
+                    size={24}
+                    color={theme.colors.textInverse}
+                  />
+                </View>
+                <View style={styles.primaryCtaText}>
+                  <Text style={styles.primaryCtaTitle}>
+                    {activeRequest ? 'Open Live Tracking' : 'Request a Driver'}
+                  </Text>
+                  <Text style={styles.primaryCtaSub}>
+                    {activeRequest
+                      ? `${activeRequest.pickup.name} → ${activeRequest.destination.name}`
+                      : `${availableDrivers.length} driver${availableDrivers.length !== 1 ? 's' : ''} available now`}
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="arrow-forward" size={18} color="rgba(255,255,255,0.6)" />
+            </Pressable>
+
+            {/* Stats strip */}
+            <View style={styles.statsRow}>
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>{availableDrivers.length}</Text>
+                <Text style={styles.statLabel}>Drivers</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>{myAlerts.length}</Text>
+                <Text style={styles.statLabel}>Alerts</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>{myShares.length}</Text>
+                <Text style={styles.statLabel}>Shared</Text>
+              </View>
             </View>
 
-            {availableDrivers.length === 0 ? (
-              <StatePanel
-                title="No drivers are free right now"
-                description="Check back shortly or keep your request details ready in the request form."
+            {/* ── Nav list ───────────────────────────────────────────────── */}
+            <Text style={styles.sectionLabel}>Quick actions</Text>
+            <View style={styles.navList}>
+              <NavRow
+                icon="car-sport"
+                label="Book Driver"
+                sublabel="Request a driver now"
+                color={theme.colors.primary}
+                onPress={() => navigation.navigate('RequestDriver')}
               />
-            ) : (
-              availableDrivers.slice(0, 3).map((driver) => (
-                <DriverCard
-                  key={driver.id}
-                  driver={driver}
-                  subtitle={
-                    driver.currentLocation?.updatedAt
-                      ? `Live GPS updated ${formatRelativeTime(
-                          driver.currentLocation.updatedAt
-                        )}. Base zone: ${getLocationByKey(driver.locationKey)?.name}.`
-                      : `Based in ${getLocationByKey(driver.locationKey)?.name}. Tap "Request a Driver" to select this driver and create a trip request.`
-                  }
-                />
-              ))
-            )}
-
-            <View style={styles.footerActions}>
-              <Button
-                title="Trip History"
-                variant="secondary"
+              <NavRow
+                icon="time"
+                label="Trip History"
+                sublabel="Review past rides"
+                color={theme.colors.accent}
                 onPress={() => navigation.navigate('TripHistory')}
               />
-              <View style={styles.smallSpacer} />
-              <Button title="Sign Out" variant="ghost" onPress={handleLogout} />
+              <NavRow
+                icon="notifications"
+                label="Alerts"
+                sublabel={unreadAlerts > 0 ? `${unreadAlerts} new notification${unreadAlerts !== 1 ? 's' : ''}` : 'All caught up'}
+                color={theme.colors.warning}
+                badge={unreadAlerts > 0 ? unreadAlerts : undefined}
+                onPress={() => navigation.navigate('Alerts')}
+              />
+              <NavRow
+                icon="person"
+                label="Profile"
+                sublabel="Settings & documents"
+                color="#7C3AED"
+                onPress={() => navigation.navigate('Profile')}
+                last
+              />
             </View>
+
+            {/* Available drivers */}
+            {availableDrivers.length > 0 ? (
+              <>
+                <View style={styles.sectionRow}>
+                  <Text style={styles.sectionLabel}>Nearby drivers</Text>
+                  <Pressable onPress={() => navigation.navigate('RequestDriver')}>
+                    <Text style={styles.sectionLink}>Book →</Text>
+                  </Pressable>
+                </View>
+                {availableDrivers.slice(0, 3).map((driver) => (
+                  <DriverCard
+                    key={driver.id}
+                    driver={driver}
+                    compact
+                    subtitle={
+                      driver.currentLocation?.updatedAt
+                        ? `Updated ${formatRelativeTime(driver.currentLocation.updatedAt)}`
+                        : getLocationByKey(driver.locationKey)?.name ?? ''
+                    }
+                  />
+                ))}
+              </>
+            ) : null}
+
+            {/* Sign out */}
+            <Pressable style={styles.signOutRow} onPress={handleLogout}>
+              <Ionicons name="log-out-outline" size={15} color={theme.colors.textMuted} />
+              <Text style={styles.signOutText}>Sign out</Text>
+            </Pressable>
           </>
         ) : null}
 
+        {/* ── DRIVER ────────────────────────────────────────────────────── */}
         {session?.role === 'driver' && currentDriver ? (
           <>
-            <View style={styles.hero}>
-              <View style={styles.heroHeader}>
-                <View>
-                  <Text style={styles.eyebrow}>Driver Dashboard</Text>
-                  <Text style={styles.heroTitle}>{currentDriver.fullName}</Text>
-                  <Text style={styles.heroSubtitle}>
-                    {currentDriver.experienceYears} years experience • {formatKes(currentDriver.feePerKm)} / km
+            {/* Header */}
+            <View style={styles.header}>
+              <View style={styles.headerLeft}>
+                <Text style={styles.greeting}>{getGreeting()}</Text>
+                <Text style={styles.headerName}>{currentDriver.fullName.split(' ')[0]}</Text>
+              </View>
+              <View style={styles.headerRight}>
+                <View style={styles.availabilityRow}>
+                  <Text
+                    style={[
+                      styles.availabilityLabel,
+                      currentDriver.available && styles.availabilityLabelOn,
+                    ]}
+                  >
+                    {currentDriver.available ? 'Online' : 'Offline'}
                   </Text>
-                  <Text style={styles.heroSubtitle}>
-                    {formatDriverVerificationStatus(currentDriver.verificationStatus)} •{' '}
-                    {formatRating(currentDriver.averageRating, currentDriver.reviewCount)}
-                  </Text>
+                  <Switch
+                    value={currentDriver.available}
+                    disabled={Boolean(activeRequest)}
+                    onValueChange={handleAvailabilityToggle}
+                    trackColor={{ false: '#CBD5E1', true: '#BFDBFE' }}
+                    thumbColor={currentDriver.available ? theme.colors.primary : '#F8FAFC'}
+                    style={styles.switch}
+                  />
                 </View>
                 <AvatarBadge
                   fullName={currentDriver.fullName}
                   imageUri={currentDriver.profileImageUri}
+                  size={44}
                 />
-              </View>
-
-              <View style={styles.driverAvailabilityRow}>
-                <View>
-                  <Text style={styles.sectionTitle}>Availability</Text>
-                  <Text style={styles.sectionMeta}>
-                    {activeRequest
-                      ? 'Availability is locked while you have an active assignment.'
-                      : 'Toggle whether customers can request you right now.'}
-                  </Text>
-                </View>
-                <Switch
-                  value={currentDriver.available}
-                  disabled={Boolean(activeRequest)}
-                  onValueChange={handleAvailabilityToggle}
-                  trackColor={{ false: '#CBD5E1', true: '#BFDBFE' }}
-                  thumbColor={currentDriver.available ? theme.colors.primary : '#F8FAFC'}
-                />
-              </View>
-
-              <View style={styles.metricRow}>
-                <View style={styles.metricCard}>
-                  <Text style={styles.metricValue}>{pendingDriverTrips.length}</Text>
-                  <Text style={styles.metricLabel}>Pending approvals</Text>
-                </View>
-                <View style={styles.metricCard}>
-                  <Text style={styles.metricValue}>{completedDriverTrips.length}</Text>
-                  <Text style={styles.metricLabel}>Completed jobs</Text>
-                </View>
-                <View style={styles.metricCard}>
-                  <Text style={styles.metricValue}>{formatKes(settledDriverEarnings)}</Text>
-                  <Text style={styles.metricLabel}>Settled payouts</Text>
-                </View>
-              </View>
-
-              <View style={styles.quickRow}>
-                <Pressable
-                  style={styles.quickLink}
-                  onPress={() => navigation.navigate('Profile')}
-                >
-                  <Text style={styles.quickTitle}>Profile & Pricing</Text>
-                  <Text style={styles.quickText}>
-                    Update documents, emergency contact, profile image, and KES/km.
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={styles.quickLink}
-                  onPress={() => navigation.navigate('Alerts')}
-                >
-                  <Text style={styles.quickTitle}>Notifications</Text>
-                  <Text style={styles.quickText}>Track delivery for request, arrival, and payment updates.</Text>
-                </Pressable>
               </View>
             </View>
 
+            {/* Active assignment banner */}
             {activeRequest ? (
-              <View style={styles.sectionCard}>
-                <Text style={styles.sectionTitle}>Current assignment</Text>
-                <Text style={styles.sectionBody}>
-                  {activeRequest.pickup.name} to {activeRequest.destination.name}
-                </Text>
-                <Text style={styles.sectionMeta}>
-                  Payment method: {formatPaymentMethod(activeRequest.paymentMethod)} • Quote:{' '}
-                  {formatKes(activeRequest.quotedAmountKes)}
-                </Text>
-                <Text style={styles.sectionMeta}>
-                  Status: {formatRideStatus(activeRequest.status)}
-                </Text>
-                {getPaymentByRequestId(activeRequest.id) ? (
-                  <Text style={styles.sectionMeta}>
-                    Payment state:{' '}
-                    {formatPaymentStatus(getPaymentByRequestId(activeRequest.id)!.status)}
+              <Pressable
+                style={styles.activeBanner}
+                onPress={() =>
+                  navigation.navigate('DriverMatch', { requestId: activeRequest.id })
+                }
+              >
+                <View style={styles.activeDot} />
+                <View style={styles.activeBannerText}>
+                  <Text style={styles.activeBannerTitle}>
+                    Active — {formatRideStatus(activeRequest.status)}
                   </Text>
-                ) : null}
-                {activeRequest.arrivedAt ? (
-                  <Text style={styles.sectionMeta}>
-                    Arrival confirmed: {formatDateTime(activeRequest.arrivedAt)}
+                  <Text style={styles.activeBannerSub}>
+                    {activeRequest.pickup.name} → {activeRequest.destination.name}
+                    {'  ·  '}
+                    {formatKes(activeRequest.quotedAmountKes)}
                   </Text>
-                ) : null}
-                <View style={styles.cardSpacer} />
-                <Button
-                  title="Open Live Tracking"
-                  onPress={() => navigation.navigate('DriverMatch', { requestId: activeRequest.id })}
-                />
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={theme.colors.success} />
+              </Pressable>
+            ) : null}
+
+            {/* Primary CTA */}
+            <Pressable
+              style={[
+                styles.primaryCta,
+                activeRequest
+                  ? styles.primaryCtaActive
+                  : !currentDriver.available
+                    ? styles.primaryCtaOffline
+                    : null,
+              ]}
+              onPress={() =>
+                activeRequest
+                  ? navigation.navigate('DriverMatch', { requestId: activeRequest.id })
+                  : null
+              }
+              disabled={!activeRequest}
+            >
+              <View style={styles.primaryCtaContent}>
+                <View style={styles.primaryCtaIconWrap}>
+                  <Ionicons
+                    name={activeRequest ? 'navigate' : currentDriver.available ? 'radio' : 'moon'}
+                    size={24}
+                    color={theme.colors.textInverse}
+                  />
+                </View>
+                <View style={styles.primaryCtaText}>
+                  <Text style={styles.primaryCtaTitle}>
+                    {activeRequest
+                      ? 'Open Active Assignment'
+                      : currentDriver.available
+                        ? 'Waiting for requests'
+                        : 'You are offline'}
+                  </Text>
+                  <Text style={styles.primaryCtaSub}>
+                    {activeRequest
+                      ? `${activeRequest.pickup.name} → ${activeRequest.destination.name}`
+                      : currentDriver.available
+                        ? 'New requests will appear here'
+                        : 'Toggle online above to receive jobs'}
+                  </Text>
+                </View>
               </View>
+              {activeRequest ? (
+                <Ionicons name="arrow-forward" size={18} color="rgba(255,255,255,0.6)" />
+              ) : null}
+            </Pressable>
+
+            {/* Stats strip */}
+            <View style={styles.statsRow}>
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>{pendingTrips.length}</Text>
+                <Text style={styles.statLabel}>Pending</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>{completedTrips.length}</Text>
+                <Text style={styles.statLabel}>Completed</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>{formatKes(settledEarnings)}</Text>
+                <Text style={styles.statLabel}>Earned</Text>
+              </View>
+            </View>
+
+            {/* Driver info pill */}
+            <View style={styles.driverInfoPill}>
+              <Text style={styles.driverInfoText}>
+                {formatDriverVerificationStatus(currentDriver.verificationStatus)}
+              </Text>
+              <View style={styles.driverInfoDot} />
+              <Text style={styles.driverInfoText}>
+                {formatRating(currentDriver.averageRating, currentDriver.reviewCount)}
+              </Text>
+              <View style={styles.driverInfoDot} />
+              <Text style={styles.driverInfoText}>
+                {formatKes(currentDriver.feePerKm)}/km
+              </Text>
+            </View>
+
+            {/* ── Nav list ───────────────────────────────────────────────── */}
+            <Text style={styles.sectionLabel}>Quick actions</Text>
+            <View style={styles.navList}>
+              <NavRow
+                icon="navigate"
+                label="Active Trip"
+                sublabel={
+                  activeRequest
+                    ? formatRideStatus(activeRequest.status)
+                    : 'No active assignment'
+                }
+                color={theme.colors.success}
+                disabled={!activeRequest}
+                onPress={() =>
+                  activeRequest
+                    ? navigation.navigate('DriverMatch', { requestId: activeRequest.id })
+                    : null
+                }
+              />
+              <NavRow
+                icon="time"
+                label="Trip History"
+                sublabel={`${completedTrips.length} completed`}
+                color={theme.colors.accent}
+                onPress={() => navigation.navigate('TripHistory')}
+              />
+              <NavRow
+                icon="notifications"
+                label="Alerts"
+                sublabel={
+                  unreadAlerts > 0
+                    ? `${unreadAlerts} new notification${unreadAlerts !== 1 ? 's' : ''}`
+                    : 'All caught up'
+                }
+                color={theme.colors.warning}
+                badge={unreadAlerts > 0 ? unreadAlerts : undefined}
+                onPress={() => navigation.navigate('Alerts')}
+              />
+              <NavRow
+                icon="person"
+                label="Profile"
+                sublabel="Pricing & documents"
+                color="#7C3AED"
+                onPress={() => navigation.navigate('Profile')}
+                last
+              />
+            </View>
+
+            {/* Recent trips */}
+            {driverTrips.length > 0 ? (
+              <>
+                <View style={styles.sectionRow}>
+                  <Text style={styles.sectionLabel}>Recent trips</Text>
+                  <Pressable onPress={() => navigation.navigate('TripHistory')}>
+                    <Text style={styles.sectionLink}>All →</Text>
+                  </Pressable>
+                </View>
+                {driverTrips.slice(0, 3).map((req) => (
+                  <View key={req.id} style={styles.tripRow}>
+                    <View
+                      style={[
+                        styles.tripStatusDot,
+                        {
+                          backgroundColor:
+                            req.status === 'completed'
+                              ? theme.colors.success
+                              : req.status === 'cancelled' || req.status === 'rejected'
+                                ? theme.colors.danger
+                                : theme.colors.primary,
+                        },
+                      ]}
+                    />
+                    <View style={styles.tripRowBody}>
+                      <Text style={styles.tripRowRoute} numberOfLines={1}>
+                        {req.pickup.name} → {req.destination.name}
+                      </Text>
+                      <Text style={styles.tripRowMeta}>
+                        {formatKes(req.quotedAmountKes)}{'  ·  '}{formatRideStatus(req.status)}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={14} color={theme.colors.border} />
+                  </View>
+                ))}
+              </>
             ) : (
               <StatePanel
-                title="No active assignment"
-                description="New customer requests will appear here for acceptance, rejection, or live trip handling."
+                title="No trips yet"
+                description="Toggle online above. New requests will appear here."
               />
             )}
 
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionTitle}>Earnings summary</Text>
-              <Text style={styles.sectionBody}>{formatKes(settledDriverEarnings)}</Text>
-              <Text style={styles.sectionMeta}>
-                Settled driver payouts across {completedDriverTrips.length} completed jobs.
-              </Text>
-              <Text style={styles.sectionMeta}>
-                Average payout: {formatKes(averageDriverPayout || 0)}
-              </Text>
-              <Text style={styles.sectionMeta}>
-                Pending settlement: {formatKes(pendingDriverEarnings)} across{' '}
-                {pendingDriverPayouts.length} payout records.
-              </Text>
-              <Text style={styles.sectionMeta}>
-                Confirmed payment volume: {formatKes(totalDriverPaymentVolume)}
-              </Text>
-              <Text style={styles.sectionMeta}>
-                Completion rate: {completionRate}% • Cancelled or rejected: {cancelledDriverTrips.length}
-              </Text>
-              <Text style={styles.sectionMeta}>
-                Verification: {formatDriverVerificationStatus(currentDriver.verificationStatus)} • Reviews:{' '}
-                {driverReviews.length} • Support cases: {driverSupportReports.length}
-              </Text>
-            </View>
-
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Recent assignments</Text>
-              <Pressable onPress={() => navigation.navigate('TripHistory')}>
-                <Text style={styles.inlineLink}>Open history</Text>
-              </Pressable>
-            </View>
-
-            {driverTrips.slice(0, 4).map((request) => {
-              const payment = getPaymentByRequestId(request.id);
-              const payout = getPayoutByRequestId(request.id);
-
-              return (
-                <View key={request.id} style={styles.sectionCard}>
-                  <Text style={styles.sectionBody}>
-                    {request.pickup.name} to {request.destination.name}
-                  </Text>
-                  <Text style={styles.sectionMeta}>
-                    {formatKes(request.quotedAmountKes)} • {formatPaymentMethod(request.paymentMethod)} •{' '}
-                    {formatRideStatus(request.status)}
-                  </Text>
-                  {payment ? (
-                    <Text style={styles.sectionMeta}>
-                      Payment: {formatPaymentStatus(payment.status)}
-                    </Text>
-                  ) : null}
-                  {payout ? (
-                    <Text style={styles.sectionMeta}>
-                      Payout: {formatPayoutStatus(payout.status)} • {formatKes(payout.driverAmountKes)}
-                    </Text>
-                  ) : null}
-                  <Text style={styles.sectionMeta}>{formatDateTime(request.createdAt)}</Text>
-                  {request.cancellationReason ? (
-                    <Text style={styles.sectionMeta}>
-                      Reason: {request.cancellationReason}
-                    </Text>
-                  ) : null}
-                  {request.responseNote ? (
-                    <Text style={styles.sectionMeta}>Driver note: {request.responseNote}</Text>
-                  ) : null}
-                </View>
-              );
-            })}
-
-            <View style={styles.footerActions}>
-              <Button
-                title="Trip History"
-                variant="secondary"
-                onPress={() => navigation.navigate('TripHistory')}
-              />
-              <View style={styles.smallSpacer} />
-              <Button title="Sign Out" variant="ghost" onPress={handleLogout} />
-            </View>
+            {/* Sign out */}
+            <Pressable style={styles.signOutRow} onPress={handleLogout}>
+              <Ionicons name="log-out-outline" size={15} color={theme.colors.textMuted} />
+              <Text style={styles.signOutText}>Sign out</Text>
+            </Pressable>
           </>
         ) : null}
       </ScrollView>
@@ -498,181 +563,343 @@ export default function HomeScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  safe: {
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  content: {
-    padding: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxl,
+  scroll: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: 110,
   },
-  hero: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: theme.spacing.xl,
-    ...theme.shadow,
-  },
-  heroHeader: {
+
+  // ── Header ───────────────────────────────────────────────────────────────
+  header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: theme.spacing.md,
+    alignItems: 'center',
+    marginBottom: theme.spacing.lg,
   },
-  eyebrow: {
-    color: theme.colors.primary,
+  headerLeft: {
+    flex: 1,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  greeting: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 13,
+  },
+  headerName: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 26,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  availabilityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  availabilityLabel: {
+    color: theme.colors.textMuted,
     fontFamily: appFonts.heading,
     fontSize: 12,
+    fontWeight: '700',
+  },
+  availabilityLabelOn: {
+    color: theme.colors.success,
+  },
+  switch: {
+    transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }],
+  },
+
+  // ── Active banner ─────────────────────────────────────────────────────────
+  activeBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    borderRadius: theme.radius.sm,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 10,
+    marginBottom: theme.spacing.md,
+    gap: 10,
+  },
+  activeDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: theme.colors.success,
+  },
+  activeBannerText: {
+    flex: 1,
+  },
+  activeBannerTitle: {
+    color: '#166534',
+    fontFamily: appFonts.heading,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  activeBannerSub: {
+    color: '#15803D',
+    fontFamily: appFonts.body,
+    fontSize: 12,
+    marginTop: 1,
+  },
+
+  // ── Primary CTA ────────────────────────────────────────────────────────────
+  primaryCta: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: theme.spacing.lg,
+    ...theme.shadow,
+  },
+  primaryCtaActive: {
+    backgroundColor: theme.colors.success,
+  },
+  primaryCtaOffline: {
+    backgroundColor: theme.colors.textMuted,
+  },
+  primaryCtaContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    flex: 1,
+  },
+  primaryCtaIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryCtaText: {
+    flex: 1,
+  },
+  primaryCtaTitle: {
+    color: theme.colors.textInverse,
+    fontFamily: appFonts.heading,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  primaryCtaSub: {
+    color: 'rgba(255,255,255,0.72)',
+    fontFamily: appFonts.body,
+    fontSize: 13,
+    marginTop: 3,
+  },
+
+  // ── Stats ─────────────────────────────────────────────────────────────────
+  statsRow: {
+    flexDirection: 'row',
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    marginBottom: theme.spacing.xl,
+    overflow: 'hidden',
+  },
+  stat: {
+    flex: 1,
+    paddingVertical: theme.spacing.md,
+    alignItems: 'center',
+  },
+  statValue: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  statLabel: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 11,
+    marginTop: 3,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  statDivider: {
+    width: 1,
+    backgroundColor: theme.colors.border,
+    marginVertical: theme.spacing.sm,
+  },
+
+  // ── Driver info pill ──────────────────────────────────────────────────────
+  driverInfoPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 8,
+    alignSelf: 'flex-start',
+    marginBottom: theme.spacing.xl,
+    gap: 8,
+  },
+  driverInfoText: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 12,
+  },
+  driverInfoDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: theme.colors.border,
+  },
+
+  // ── Section labels ─────────────────────────────────────────────────────────
+  sectionLabel: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.heading,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
+    marginBottom: theme.spacing.sm,
   },
-  heroTitle: {
-    marginTop: theme.spacing.xs,
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  heroSubtitle: {
-    marginTop: 4,
-    color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  metricRow: {
+  sectionRow: {
     flexDirection: 'row',
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.xl,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: theme.spacing.sm,
   },
-  metricCard: {
-    flex: 1,
-    backgroundColor: theme.colors.surfaceMuted,
+  sectionLink: {
+    color: theme.colors.primary,
+    fontFamily: appFonts.heading,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  // ── Nav list (replaces navGrid) ────────────────────────────────────────────
+  navList: {
+    backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.md,
-    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    overflow: 'hidden',
+    marginBottom: theme.spacing.xl,
+    ...theme.shadow,
   },
-  metricValue: {
+  navRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 13,
+    gap: theme.spacing.sm,
+  },
+  navRowDisabled: {
+    opacity: 0.42,
+  },
+  navRowPressed: {
+    backgroundColor: theme.colors.background,
+  },
+  navRowIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navRowBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  navRowBadgeText: {
+    color: '#fff',
+    fontFamily: appFonts.heading,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  navRowBody: {
+    flex: 1,
+  },
+  navRowLabel: {
     color: theme.colors.text,
     fontFamily: appFonts.heading,
-    fontSize: 24,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '700',
   },
-  metricLabel: {
-    marginTop: 4,
+  navRowSublabel: {
     color: theme.colors.textMuted,
     fontFamily: appFonts.body,
     fontSize: 12,
+    marginTop: 2,
   },
-  actionRow: {
-    marginTop: theme.spacing.xl,
+  navRowDivider: {
+    height: 1,
+    backgroundColor: theme.colors.border,
+    marginLeft: 64,
   },
-  quickRow: {
-    marginTop: theme.spacing.lg,
-    gap: theme.spacing.sm,
-  },
-  quickLink: {
-    borderRadius: theme.radius.md,
+
+  // ── Trip rows ─────────────────────────────────────────────────────────────
+  tripRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.sm,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: '#F8FBFF',
-    padding: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    marginBottom: 8,
+    gap: 12,
   },
-  quickTitle: {
+  tripStatusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    flexShrink: 0,
+  },
+  tripRowBody: {
+    flex: 1,
+  },
+  tripRowRoute: {
     color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  quickText: {
-    marginTop: 6,
-    color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: theme.spacing.xl,
-    marginBottom: theme.spacing.md,
-  },
-  sectionTitle: {
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  inlineLink: {
-    color: theme.colors.primary,
     fontFamily: appFonts.heading,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  sectionCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: theme.spacing.lg,
-    marginBottom: theme.spacing.md,
-    ...theme.shadow,
-  },
-  sectionBody: {
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 18,
-    fontWeight: '700',
-    lineHeight: 24,
-  },
-  sectionMeta: {
-    marginTop: 6,
+  tripRowMeta: {
     color: theme.colors.textMuted,
     fontFamily: appFonts.body,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 12,
+    marginTop: 2,
   },
-  cardSpacer: {
-    height: theme.spacing.md,
+
+  // ── Sign out ─────────────────────────────────────────────────────────────
+  signOutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: theme.spacing.xl,
+    paddingVertical: theme.spacing.sm,
   },
-  emptyCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: theme.colors.border,
-    padding: theme.spacing.xl,
-  },
-  emptyTitle: {
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  emptyText: {
-    marginTop: theme.spacing.sm,
+  signOutText: {
     color: theme.colors.textMuted,
     fontFamily: appFonts.body,
     fontSize: 14,
-    lineHeight: 21,
-  },
-  footerActions: {
-    marginTop: theme.spacing.lg,
-  },
-  smallSpacer: {
-    height: theme.spacing.sm,
-  },
-  driverAvailabilityRow: {
-    marginTop: theme.spacing.xl,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: '#F8FBFF',
-    padding: theme.spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.spacing.md,
   },
 });

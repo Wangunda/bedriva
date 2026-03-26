@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AvatarBadge from '../components/AvatarBadge';
 import Button from '../components/Button';
@@ -34,16 +35,36 @@ import {
 type Props = NativeStackScreenProps<RootStackParamList, 'Profile'>;
 
 const SUPPORT_CATEGORIES: SupportReportCategory[] = [
-  'safety',
-  'conduct',
-  'vehicle',
-  'payment',
-  'verification',
-  'app',
-  'other',
+  'safety', 'conduct', 'vehicle', 'payment', 'verification', 'app', 'other',
 ];
-
 const SUPPORT_SEVERITIES: SupportReportSeverity[] = ['standard', 'urgent', 'critical'];
+
+// ── Section divider ──────────────────────────────────────────────────────
+function SectionDivider({ label }: { label: string }) {
+  return (
+    <View style={sectionStyles.divider}>
+      <Text style={sectionStyles.dividerLabel}>{label}</Text>
+    </View>
+  );
+}
+
+const sectionStyles = StyleSheet.create({
+  divider: {
+    paddingTop: theme.spacing.lg,
+    paddingBottom: theme.spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+    marginTop: theme.spacing.md,
+  },
+  dividerLabel: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.heading,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+});
 
 export default function ProfileScreen({ navigation }: Props) {
   const {
@@ -59,47 +80,53 @@ export default function ProfileScreen({ navigation }: Props) {
 
   const [loading, setLoading] = useState(false);
 
-  const [customerFullName, setCustomerFullName] = useState('');
-  const [customerIdNumber, setCustomerIdNumber] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [customerEmergencyContactName, setCustomerEmergencyContactName] = useState('');
-  const [customerEmergencyContactPhone, setCustomerEmergencyContactPhone] = useState('');
-  const [customerPlate, setCustomerPlate] = useState('');
-  const [customerCarModel, setCustomerCarModel] = useState('');
-  const [customerCarColor, setCustomerCarColor] = useState('');
-  const [customerCarDetails, setCustomerCarDetails] = useState('');
-  const [customerCarImage, setCustomerCarImage] = useState('');
-  const [customerProfileImage, setCustomerProfileImage] = useState('');
-  const [customerPin, setCustomerPin] = useState('');
-  const [customerCarImageUploading, setCustomerCarImageUploading] = useState(false);
-  const [customerProfileImageUploading, setCustomerProfileImageUploading] = useState(false);
+  // Customer fields
+  const [customerFullName,               setCustomerFullName]               = useState('');
+  const [customerIdNumber,               setCustomerIdNumber]               = useState('');
+  const [customerPhone,                  setCustomerPhone]                  = useState('');
+  const [customerEmail,                  setCustomerEmail]                  = useState('');
+  const [customerEmergencyContactName,   setCustomerEmergencyContactName]   = useState('');
+  const [customerEmergencyContactPhone,  setCustomerEmergencyContactPhone]  = useState('');
+  const [customerPlate,                  setCustomerPlate]                  = useState('');
+  const [customerCarModel,               setCustomerCarModel]               = useState('');
+  const [customerCarColor,               setCustomerCarColor]               = useState('');
+  const [customerCarDetails,             setCustomerCarDetails]             = useState('');
+  const [customerCarImage,               setCustomerCarImage]               = useState('');
+  const [customerProfileImage,           setCustomerProfileImage]           = useState('');
+  const [customerPin,                    setCustomerPin]                    = useState('');
+  const [customerCarImageUploading,      setCustomerCarImageUploading]      = useState(false);
+  const [customerProfileImageUploading,  setCustomerProfileImageUploading]  = useState(false);
 
-  const [driverFullName, setDriverFullName] = useState('');
-  const [driverIdNumber, setDriverIdNumber] = useState('');
-  const [driverLicense, setDriverLicense] = useState('');
-  const [driverPhone, setDriverPhone] = useState('');
-  const [driverEmail, setDriverEmail] = useState('');
-  const [driverEmergencyContactName, setDriverEmergencyContactName] = useState('');
-  const [driverEmergencyContactPhone, setDriverEmergencyContactPhone] = useState('');
-  const [driverProfileImage, setDriverProfileImage] = useState('');
-  const [driverExperienceYears, setDriverExperienceYears] = useState('');
-  const [driverFeePerKm, setDriverFeePerKm] = useState('');
-  const [driverLocationKey, setDriverLocationKey] = useState<LocationKey>('westlands');
+  // Driver fields
+  const [driverFullName,                setDriverFullName]                = useState('');
+  const [driverIdNumber,                setDriverIdNumber]                = useState('');
+  const [driverLicense,                 setDriverLicense]                 = useState('');
+  const [driverPhone,                   setDriverPhone]                   = useState('');
+  const [driverEmail,                   setDriverEmail]                   = useState('');
+  const [driverEmergencyContactName,    setDriverEmergencyContactName]    = useState('');
+  const [driverEmergencyContactPhone,   setDriverEmergencyContactPhone]   = useState('');
+  const [driverProfileImage,            setDriverProfileImage]            = useState('');
+  const [driverExperienceYears,         setDriverExperienceYears]         = useState('');
+  const [driverFeePerKm,                setDriverFeePerKm]                = useState('');
+  const [driverLocationKey,             setDriverLocationKey]             = useState<LocationKey>('westlands');
   const [driverBackgroundLocationEnabled, setDriverBackgroundLocationEnabled] = useState(false);
-  const [driverPin, setDriverPin] = useState('');
-  const [driverProfileImageUploading, setDriverProfileImageUploading] = useState(false);
-  const [supportSubmitting, setSupportSubmitting] = useState(false);
-  const [supportCategory, setSupportCategory] = useState<SupportReportCategory>('other');
-  const [supportSeverity, setSupportSeverity] = useState<SupportReportSeverity>('standard');
-  const [supportSubject, setSupportSubject] = useState('');
-  const [supportDescription, setSupportDescription] = useState('');
+  const [driverPin,                     setDriverPin]                     = useState('');
+  const [driverProfileImageUploading,   setDriverProfileImageUploading]   = useState(false);
+
+  // Support fields
+  const [supportSubmitting,    setSupportSubmitting]    = useState(false);
+  const [supportCategory,      setSupportCategory]      = useState<SupportReportCategory>('other');
+  const [supportSeverity,      setSupportSeverity]      = useState<SupportReportSeverity>('standard');
+  const [supportSubject,       setSupportSubject]       = useState('');
+  const [supportDescription,   setSupportDescription]   = useState('');
+
   const hasPendingUpload =
     session?.role === 'customer'
       ? customerCarImageUploading || customerProfileImageUploading
       : driverProfileImageUploading;
+
   const relevantSupportReports = supportReports
-    .filter((report) => report.reporterId === session?.userId)
+    .filter((r) => r.reporterId === session?.userId)
     .slice(0, 3);
 
   useEffect(() => {
@@ -140,13 +167,11 @@ export default function ProfileScreen({ navigation }: Props) {
 
   async function handleSave() {
     if (hasPendingUpload) {
-      Alert.alert('Upload in progress', 'Finish the active image upload before saving changes.');
+      Alert.alert('Upload in progress', 'Finish the active image upload before saving.');
       return;
     }
-
     try {
       setLoading(true);
-
       if (session?.role === 'customer') {
         await updateCustomerProfile({
           fullName: customerFullName,
@@ -180,7 +205,6 @@ export default function ProfileScreen({ navigation }: Props) {
           pin: driverPin,
         });
       }
-
       Alert.alert('Saved', 'Your profile and settings were updated.');
     } catch (error) {
       Alert.alert(
@@ -216,9 +240,9 @@ export default function ProfileScreen({ navigation }: Props) {
     }
   }
 
-  async function handleLogout() {
-    await logout();
-  }
+  const displayName = currentCustomer?.fullName ?? currentDriver?.fullName ?? 'Bedriva';
+  const displayImage = currentCustomer?.profileImageUri ?? currentDriver?.profileImageUri;
+  const roleLabel = session?.role === 'customer' ? 'Customer Account' : 'Driver Account';
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -226,97 +250,50 @@ export default function ProfileScreen({ navigation }: Props) {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.headerCard}>
-            <AvatarBadge
-              fullName={currentCustomer?.fullName ?? currentDriver?.fullName ?? 'Bedriva'}
-              imageUri={currentCustomer?.profileImageUri ?? currentDriver?.profileImageUri}
-              size={72}
-            />
-            <View style={styles.headerTextWrap}>
-              <Text style={styles.eyebrow}>Profile & Settings</Text>
-              <Text style={styles.title}>
-                {session?.role === 'customer' ? 'Customer account settings' : 'Driver account settings'}
-              </Text>
-              <Text style={styles.subtitle}>
-                Update profile details, images, documents, phone, pricing, and vehicle records.
-              </Text>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+
+          {/* ── Profile hero ──────────────────────────────────────────── */}
+          <View style={styles.profileHero}>
+            <AvatarBadge fullName={displayName} imageUri={displayImage} size={72} />
+            <View style={styles.profileHeroText}>
+              <Text style={styles.profileName}>{displayName}</Text>
+              <View style={styles.rolePill}>
+                <Ionicons
+                  name={session?.role === 'driver' ? 'car-sport' : 'person'}
+                  size={12}
+                  color={theme.colors.primary}
+                />
+                <Text style={styles.roleText}>{roleLabel}</Text>
+              </View>
             </View>
           </View>
 
+          {/* ── Form card ─────────────────────────────────────────────── */}
           <View style={styles.formCard}>
+
+            {/* ── CUSTOMER FORM ────────────────────────────────────────── */}
             {session?.role === 'customer' ? (
               <>
-                <Input label="Full name" value={customerFullName} onChangeText={setCustomerFullName} />
-                <Input
-                  label="ID number (optional)"
-                  value={customerIdNumber}
-                  onChangeText={setCustomerIdNumber}
-                  keyboardType="number-pad"
-                />
-                <Input
-                  label="Kenyan phone number"
-                  value={customerPhone}
-                  onChangeText={setCustomerPhone}
-                  keyboardType="phone-pad"
-                />
-                <Input
-                  label="Email"
-                  value={customerEmail}
-                  onChangeText={setCustomerEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                />
-                <Input
-                  label="Emergency contact name (optional)"
-                  value={customerEmergencyContactName}
-                  onChangeText={setCustomerEmergencyContactName}
-                  placeholder="Trusted person for live trip sharing"
-                />
-                <Input
-                  label="Emergency contact phone (optional)"
-                  value={customerEmergencyContactPhone}
-                  onChangeText={setCustomerEmergencyContactPhone}
-                  keyboardType="phone-pad"
-                  placeholder="+254712345678"
-                />
+                <SectionDivider label="Personal Info" />
+                <Input label="Full name"                   value={customerFullName}   onChangeText={setCustomerFullName} />
+                <Input label="ID number (optional)"        value={customerIdNumber}   onChangeText={setCustomerIdNumber}   keyboardType="number-pad" />
+                <Input label="Kenyan phone number"         value={customerPhone}      onChangeText={setCustomerPhone}      keyboardType="phone-pad" />
+                <Input label="Email"                       value={customerEmail}      onChangeText={setCustomerEmail}      keyboardType="email-address" autoCapitalize="none" />
+
+                <SectionDivider label="Emergency Contact" />
+                <Input label="Contact name (optional)"    value={customerEmergencyContactName}  onChangeText={setCustomerEmergencyContactName}  placeholder="Trusted person for live trip sharing" />
+                <Input label="Contact phone (optional)"   value={customerEmergencyContactPhone} onChangeText={setCustomerEmergencyContactPhone} keyboardType="phone-pad" placeholder="+254712345678" />
+
+                <SectionDivider label="Your Vehicle" />
+                <Input label="Number plate"               value={customerPlate}      onChangeText={setCustomerPlate}      autoCapitalize="characters" />
+                <Input label="Make and model"             value={customerCarModel}   onChangeText={setCustomerCarModel} />
+                <Input label="Color"                      value={customerCarColor}   onChangeText={setCustomerCarColor} />
+                <Input label="Additional details"         value={customerCarDetails} onChangeText={setCustomerCarDetails} multiline />
                 <ImageUploadField
-                  label="Profile image"
-                  value={customerProfileImage}
-                  onChange={setCustomerProfileImage}
-                  uploadCategory="customer-profile"
-                  helperText="Optional. Remove it if you prefer the default avatar."
-                  optional
-                  aspect={[1, 1]}
-                  previewVariant="avatar"
-                  placeholderTitle="Default avatar active"
-                  placeholderText="Choose a profile photo from the gallery or camera."
-                  onUploadingChange={setCustomerProfileImageUploading}
-                />
-                <Input
-                  label="Number plate"
-                  value={customerPlate}
-                  onChangeText={setCustomerPlate}
-                  autoCapitalize="characters"
-                />
-                <Input
-                  label="Car make and model"
-                  value={customerCarModel}
-                  onChangeText={setCustomerCarModel}
-                />
-                <Input
-                  label="Car color"
-                  value={customerCarColor}
-                  onChangeText={setCustomerCarColor}
-                />
-                <Input
-                  label="Car details"
-                  value={customerCarDetails}
-                  onChangeText={setCustomerCarDetails}
-                  multiline
-                />
-                <ImageUploadField
-                  label="Car image"
+                  label="Vehicle photo"
                   value={customerCarImage}
                   onChange={setCustomerCarImage}
                   uploadCategory="customer-vehicle"
@@ -327,6 +304,23 @@ export default function ProfileScreen({ navigation }: Props) {
                   placeholderText="Choose a clear car image for future driver requests."
                   onUploadingChange={setCustomerCarImageUploading}
                 />
+
+                <SectionDivider label="Profile Photo" />
+                <ImageUploadField
+                  label="Profile photo"
+                  value={customerProfileImage}
+                  onChange={setCustomerProfileImage}
+                  uploadCategory="customer-profile"
+                  helperText="Optional — remove it to use the default avatar."
+                  optional
+                  aspect={[1, 1]}
+                  previewVariant="avatar"
+                  placeholderTitle="Default avatar active"
+                  placeholderText="Choose a profile photo from your gallery or camera."
+                  onUploadingChange={setCustomerProfileImageUploading}
+                />
+
+                <SectionDivider label="Security" />
                 <Input
                   label="New 4-digit PIN (optional)"
                   value={customerPin}
@@ -336,52 +330,29 @@ export default function ProfileScreen({ navigation }: Props) {
                   maxLength={4}
                 />
               </>
-            ) : (
+            ) : null}
+
+            {/* ── DRIVER FORM ──────────────────────────────────────────── */}
+            {session?.role === 'driver' ? (
               <>
-                <Input label="Full name" value={driverFullName} onChangeText={setDriverFullName} />
-                <Input
-                  label="ID number"
-                  value={driverIdNumber}
-                  onChangeText={setDriverIdNumber}
-                  keyboardType="number-pad"
-                />
-                <Input
-                  label="Driving license"
-                  value={driverLicense}
-                  onChangeText={setDriverLicense}
-                />
-                <Input
-                  label="Kenyan phone number"
-                  value={driverPhone}
-                  onChangeText={setDriverPhone}
-                  keyboardType="phone-pad"
-                />
-                <Input
-                  label="Email (optional)"
-                  value={driverEmail}
-                  onChangeText={setDriverEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                />
-                <Input
-                  label="Emergency contact name (optional)"
-                  value={driverEmergencyContactName}
-                  onChangeText={setDriverEmergencyContactName}
-                  placeholder="Trusted person for urgent driver safety issues"
-                />
-                <Input
-                  label="Emergency contact phone (optional)"
-                  value={driverEmergencyContactPhone}
-                  onChangeText={setDriverEmergencyContactPhone}
-                  keyboardType="phone-pad"
-                  placeholder="+254712345678"
-                />
+                <SectionDivider label="Personal Info" />
+                <Input label="Full name"                   value={driverFullName}   onChangeText={setDriverFullName} />
+                <Input label="ID number"                   value={driverIdNumber}   onChangeText={setDriverIdNumber}   keyboardType="number-pad" />
+                <Input label="Driving license"             value={driverLicense}    onChangeText={setDriverLicense} />
+                <Input label="Kenyan phone number"         value={driverPhone}      onChangeText={setDriverPhone}      keyboardType="phone-pad" />
+                <Input label="Email (optional)"            value={driverEmail}      onChangeText={setDriverEmail}      keyboardType="email-address" autoCapitalize="none" />
+
+                <SectionDivider label="Emergency Contact" />
+                <Input label="Contact name (optional)"    value={driverEmergencyContactName}  onChangeText={setDriverEmergencyContactName}  placeholder="Trusted person for urgent safety issues" />
+                <Input label="Contact phone (optional)"   value={driverEmergencyContactPhone} onChangeText={setDriverEmergencyContactPhone} keyboardType="phone-pad" placeholder="+254712345678" />
+
+                <SectionDivider label="Driver Profile" />
                 <ImageUploadField
-                  label="Profile image"
+                  label="Profile photo"
                   value={driverProfileImage}
                   onChange={setDriverProfileImage}
                   uploadCategory="driver-profile"
-                  helperText="Customers see this photo when they review available drivers."
+                  helperText="Customers see this photo when reviewing available drivers."
                   allowClear={false}
                   aspect={[1, 1]}
                   previewVariant="avatar"
@@ -389,20 +360,10 @@ export default function ProfileScreen({ navigation }: Props) {
                   placeholderText="Upload a clear headshot for your Bedriva listing."
                   onUploadingChange={setDriverProfileImageUploading}
                 />
-                <Input
-                  label="Driving experience in years"
-                  value={driverExperienceYears}
-                  onChangeText={setDriverExperienceYears}
-                  keyboardType="number-pad"
-                />
-                <Input
-                  label="Charge per kilometre (KES)"
-                  value={driverFeePerKm}
-                  onChangeText={setDriverFeePerKm}
-                  keyboardType="decimal-pad"
-                />
+                <Input label="Driving experience (years)"  value={driverExperienceYears} onChangeText={setDriverExperienceYears} keyboardType="number-pad" />
+                <Input label="Charge per kilometre (KES)"  value={driverFeePerKm}        onChangeText={setDriverFeePerKm}        keyboardType="decimal-pad" />
 
-                <Text style={styles.sectionTitle}>Primary service zone</Text>
+                <SectionDivider label="Service Zone" />
                 <View style={styles.locationGrid}>
                   {SERVICE_LOCATIONS.map((location) => (
                     <Pressable
@@ -410,43 +371,46 @@ export default function ProfileScreen({ navigation }: Props) {
                       onPress={() => setDriverLocationKey(location.key)}
                       style={[
                         styles.locationChip,
-                        driverLocationKey === location.key ? styles.locationChipActive : null,
+                        driverLocationKey === location.key && styles.locationChipActive,
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.locationName,
+                      <Ionicons
+                        name="location-outline"
+                        size={14}
+                        color={
                           driverLocationKey === location.key
-                            ? styles.locationNameActive
-                            : null,
-                        ]}
-                      >
-                        {location.name}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.locationZone,
-                          driverLocationKey === location.key
-                            ? styles.locationZoneActive
-                            : null,
-                        ]}
-                      >
-                        {location.zone}
-                      </Text>
+                            ? theme.colors.primary
+                            : theme.colors.textMuted
+                        }
+                      />
+                      <View>
+                        <Text
+                          style={[
+                            styles.locationName,
+                            driverLocationKey === location.key && styles.locationNameActive,
+                          ]}
+                        >
+                          {location.name}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.locationZone,
+                            driverLocationKey === location.key && styles.locationZoneActive,
+                          ]}
+                        >
+                          {location.zone}
+                        </Text>
+                      </View>
                     </Pressable>
                   ))}
                 </View>
 
-                <View style={styles.settingToggleRow}>
-                  <View style={styles.settingToggleContent}>
-                    <Text style={styles.sectionTitle}>Background trip tracking</Text>
-                    <Text style={styles.settingToggleText}>
-                      Keep updating your live driver location when Bedriva is minimized. When this is
-                      off, location sharing only continues while the app is open.
-                    </Text>
-                    <Text style={styles.settingToggleHint}>
-                      Requires a Bedriva development build on Android or iPhone. Expo Go stays
-                      foreground-only.
+                <SectionDivider label="Settings" />
+                <View style={styles.toggleRow}>
+                  <View style={styles.toggleContent}>
+                    <Text style={styles.toggleTitle}>Background trip tracking</Text>
+                    <Text style={styles.toggleBody}>
+                      Share your live location when Bedriva is minimized. Requires a development build — Expo Go stays foreground-only.
                     </Text>
                   </View>
                   <Switch
@@ -459,6 +423,40 @@ export default function ProfileScreen({ navigation }: Props) {
                   />
                 </View>
 
+                {/* Verification status */}
+                <View style={styles.verificationCard}>
+                  <View style={styles.verificationHeader}>
+                    <Ionicons
+                      name={
+                        currentDriver?.verificationStatus === 'verified'
+                          ? 'shield-checkmark'
+                          : 'shield-outline'
+                      }
+                      size={18}
+                      color={
+                        currentDriver?.verificationStatus === 'verified'
+                          ? theme.colors.success
+                          : theme.colors.warning
+                      }
+                    />
+                    <Text style={styles.verificationTitle}>
+                      {formatDriverVerificationStatus(currentDriver?.verificationStatus ?? 'verified')}
+                    </Text>
+                  </View>
+                  <Text style={styles.verificationMeta}>
+                    Rating: {formatRating(currentDriver?.averageRating ?? 0, currentDriver?.reviewCount ?? 0)}
+                  </Text>
+                  {currentDriver?.verifiedAt ? (
+                    <Text style={styles.verificationMeta}>
+                      Verified: {new Date(currentDriver.verifiedAt).toLocaleString()}
+                    </Text>
+                  ) : null}
+                  {currentDriver?.verificationNotes ? (
+                    <Text style={styles.verificationMeta}>{currentDriver.verificationNotes}</Text>
+                  ) : null}
+                </View>
+
+                <SectionDivider label="Security" />
                 <Input
                   label="New 4-digit PIN (optional)"
                   value={driverPin}
@@ -467,110 +465,101 @@ export default function ProfileScreen({ navigation }: Props) {
                   keyboardType="number-pad"
                   maxLength={4}
                 />
-
-                <View style={styles.verificationCard}>
-                  <Text style={styles.sectionTitle}>Driver verification</Text>
-                  <Text style={styles.verificationHeadline}>
-                    {formatDriverVerificationStatus(currentDriver?.verificationStatus ?? 'verified')}
-                  </Text>
-                  <Text style={styles.verificationText}>
-                    Rating: {formatRating(currentDriver?.averageRating ?? 0, currentDriver?.reviewCount ?? 0)}
-                  </Text>
-                  {currentDriver?.verifiedAt ? (
-                    <Text style={styles.verificationText}>
-                      Verified at: {new Date(currentDriver.verifiedAt).toLocaleString()}
-                    </Text>
-                  ) : null}
-                  {currentDriver?.verificationNotes ? (
-                    <Text style={styles.verificationText}>{currentDriver.verificationNotes}</Text>
-                  ) : null}
-                </View>
               </>
-            )}
+            ) : null}
 
+            {/* ── Actions ──────────────────────────────────────────────── */}
+            <SectionDivider label="Actions" />
             {hasPendingUpload ? (
               <Text style={styles.uploadNotice}>
                 Finish the active image upload before saving your profile.
               </Text>
             ) : null}
-
             <Button
               title="Save Changes"
               loading={loading}
               disabled={hasPendingUpload}
               onPress={handleSave}
             />
-            <View style={styles.spacer} />
+            <View style={styles.btnGap} />
             <Button
               title="Email Alerts"
               variant="secondary"
               onPress={() => navigation.navigate('Alerts')}
             />
-            <View style={styles.spacer} />
-            <Button title="Sign Out" variant="ghost" onPress={handleLogout} />
+            <View style={styles.btnGap} />
+            <Button title="Sign Out" variant="ghost" onPress={logout} />
+
             <View style={styles.legalRow}>
               <Pressable onPress={() => navigation.navigate('PrivacyPolicy')}>
                 <Text style={styles.legalLink}>Privacy Policy</Text>
               </Pressable>
-              <Text style={styles.legalDivider}>·</Text>
+              <Text style={styles.legalDot}>·</Text>
               <Pressable onPress={() => navigation.navigate('Terms')}>
                 <Text style={styles.legalLink}>Terms of Service</Text>
               </Pressable>
             </View>
           </View>
 
-          <View style={styles.formCard}>
-            <Text style={styles.sectionTitle}>Support & Reporting</Text>
-            <Text style={styles.helpText}>
-              Report app issues, trip safety concerns, conduct problems, payment disputes, or verification questions.
-            </Text>
+          {/* ── Support card ──────────────────────────────────────────── */}
+          <View style={styles.supportCard}>
+            <View style={styles.supportHeader}>
+              <Ionicons name="help-buoy-outline" size={20} color={theme.colors.warning} />
+              <View>
+                <Text style={styles.supportTitle}>Support & Reporting</Text>
+                <Text style={styles.supportSubtitle}>
+                  Safety concerns, conduct issues, payment disputes, or app problems.
+                </Text>
+              </View>
+            </View>
 
-            <Text style={styles.sectionLabel}>Category</Text>
+            <SectionDivider label="Category" />
             <View style={styles.chipGrid}>
-              {SUPPORT_CATEGORIES.map((category) => (
+              {SUPPORT_CATEGORIES.map((cat) => (
                 <Pressable
-                  key={category}
-                  onPress={() => setSupportCategory(category)}
+                  key={cat}
+                  onPress={() => setSupportCategory(cat)}
                   style={[
-                    styles.selectionChip,
-                    supportCategory === category ? styles.selectionChipActive : null,
+                    styles.chip,
+                    supportCategory === cat && styles.chipActive,
                   ]}
                 >
                   <Text
                     style={[
-                      styles.selectionChipText,
-                      supportCategory === category ? styles.selectionChipTextActive : null,
+                      styles.chipText,
+                      supportCategory === cat && styles.chipTextActive,
                     ]}
                   >
-                    {category}
+                    {cat}
                   </Text>
                 </Pressable>
               ))}
             </View>
 
-            <Text style={styles.sectionLabel}>Priority</Text>
+            <SectionDivider label="Priority" />
             <View style={styles.chipGrid}>
-              {SUPPORT_SEVERITIES.map((severity) => (
+              {SUPPORT_SEVERITIES.map((sev) => (
                 <Pressable
-                  key={severity}
-                  onPress={() => setSupportSeverity(severity)}
+                  key={sev}
+                  onPress={() => setSupportSeverity(sev)}
                   style={[
-                    styles.selectionChip,
-                    supportSeverity === severity ? styles.selectionChipActive : null,
+                    styles.chip,
+                    supportSeverity === sev && styles.chipActive,
                   ]}
                 >
                   <Text
                     style={[
-                      styles.selectionChipText,
-                      supportSeverity === severity ? styles.selectionChipTextActive : null,
+                      styles.chipText,
+                      supportSeverity === sev && styles.chipTextActive,
                     ]}
                   >
-                    {formatSupportSeverity(severity)}
+                    {formatSupportSeverity(sev)}
                   </Text>
                 </Pressable>
               ))}
             </View>
 
+            <SectionDivider label="Details" />
             <Input
               label="Subject"
               value={supportSubject}
@@ -590,23 +579,30 @@ export default function ProfileScreen({ navigation }: Props) {
               onPress={handleSupportSubmit}
             />
 
-            {relevantSupportReports.length ? (
-              <View style={styles.reportHistory}>
-                <Text style={styles.sectionLabel}>Recent cases</Text>
+            {/* Recent cases */}
+            {relevantSupportReports.length > 0 ? (
+              <>
+                <SectionDivider label="Recent Cases" />
                 {relevantSupportReports.map((report) => (
                   <View key={report.id} style={styles.reportCard}>
-                    <Text style={styles.reportTitle}>{report.subject}</Text>
+                    <View style={styles.reportCardHeader}>
+                      <Text style={styles.reportTitle}>{report.subject}</Text>
+                      <View style={styles.reportPill}>
+                        <Text style={styles.reportPillText}>{report.status}</Text>
+                      </View>
+                    </View>
                     <Text style={styles.reportMeta}>
-                      {report.category} • {formatSupportSeverity(report.severity)} • {report.status}
+                      {report.category} · {formatSupportSeverity(report.severity)}
                     </Text>
                     <Text style={styles.reportMeta}>
                       {new Date(report.createdAt).toLocaleString()}
                     </Text>
                   </View>
                 ))}
-              </View>
+              </>
             ) : null}
           </View>
+
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -622,76 +618,155 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxl,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: 110,
   },
-  headerCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: theme.spacing.xl,
+
+  // ── Profile hero ─────────────────────────────────────────────────────────
+  profileHero: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.md,
-    ...theme.shadow,
+    marginBottom: theme.spacing.lg,
   },
-  headerTextWrap: {
+  profileHeroText: {
     flex: 1,
   },
-  eyebrow: {
-    color: theme.colors.primary,
+  profileName: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 22,
+    fontWeight: '800',
+    marginBottom: 6,
+  },
+  rolePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: theme.colors.chip,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    alignSelf: 'flex-start',
+  },
+  roleText: {
+    color: theme.colors.chipText,
     fontFamily: appFonts.heading,
     fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
   },
-  title: {
-    marginTop: theme.spacing.xs,
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 24,
-    fontWeight: '800',
-    lineHeight: 30,
-  },
-  subtitle: {
-    marginTop: theme.spacing.sm,
-    color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 14,
-    lineHeight: 21,
-  },
+
+  // ── Form card ─────────────────────────────────────────────────────────────
   formCard: {
-    marginTop: theme.spacing.xl,
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.lg,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    padding: theme.spacing.xl,
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.lg,
     ...theme.shadow,
   },
-  sectionTitle: {
-    marginBottom: theme.spacing.sm,
+
+  // ── Location chips ────────────────────────────────────────────────────────
+  locationGrid: {
+    gap: 8,
+    marginBottom: theme.spacing.md,
+  },
+  locationChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 10,
+  },
+  locationChipActive: {
+    borderColor: theme.colors.primary,
+    backgroundColor: '#EEF3FB',
+  },
+  locationName: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  locationNameActive: {
+    color: theme.colors.primary,
+  },
+  locationZone: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 12,
+    marginTop: 1,
+  },
+  locationZoneActive: {
+    color: theme.colors.primary,
+  },
+
+  // ── Toggle row ────────────────────────────────────────────────────────────
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+  },
+  toggleContent: {
+    flex: 1,
+  },
+  toggleTitle: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  toggleBody: {
+    marginTop: 4,
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+
+  // ── Verification card ─────────────────────────────────────────────────────
+  verificationCard: {
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+  },
+  verificationHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
+  verificationTitle: {
     color: theme.colors.text,
     fontFamily: appFonts.heading,
     fontSize: 15,
     fontWeight: '700',
   },
-  sectionLabel: {
-    marginBottom: theme.spacing.sm,
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  helpText: {
-    marginBottom: theme.spacing.md,
+  verificationMeta: {
     color: theme.colors.textMuted,
     fontFamily: appFonts.body,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 12,
+    marginTop: 4,
+    lineHeight: 18,
   },
+
+  // ── Upload notice ─────────────────────────────────────────────────────────
   uploadNotice: {
     marginBottom: theme.spacing.sm,
     color: theme.colors.warning,
@@ -699,146 +774,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
-  settingToggleRow: {
-    marginBottom: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: '#F8FBFF',
-    padding: theme.spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-  },
-  settingToggleContent: {
-    flex: 1,
-  },
-  settingToggleText: {
-    marginTop: 4,
-    color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  settingToggleHint: {
-    marginTop: 6,
-    color: theme.colors.primaryDark,
-    fontFamily: appFonts.body,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  verificationCard: {
-    marginBottom: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: '#F8FBFF',
-    padding: theme.spacing.md,
-  },
-  verificationHeadline: {
-    color: theme.colors.primaryDark,
-    fontFamily: appFonts.heading,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  verificationText: {
-    marginTop: 6,
-    color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  chipGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.sm,
-    marginBottom: theme.spacing.md,
-  },
-  selectionChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surfaceMuted,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-  },
-  selectionChipActive: {
-    borderColor: theme.colors.primary,
-    backgroundColor: '#DCE7F9',
-  },
-  selectionChipText: {
-    color: theme.colors.textMuted,
-    fontFamily: appFonts.heading,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  selectionChipTextActive: {
-    color: theme.colors.primaryDark,
-  },
-  reportHistory: {
-    marginTop: theme.spacing.lg,
-  },
-  reportCard: {
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: theme.spacing.md,
-    marginTop: theme.spacing.sm,
-    backgroundColor: '#F8FBFF',
-  },
-  reportTitle: {
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  reportMeta: {
-    marginTop: 4,
-    color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  locationGrid: {
-    marginBottom: theme.spacing.md,
-    gap: theme.spacing.sm,
-  },
-  locationChip: {
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surfaceMuted,
-    padding: theme.spacing.md,
-  },
-  locationChipActive: {
-    borderColor: theme.colors.primary,
-    backgroundColor: '#DCE7F9',
-  },
-  locationName: {
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  locationNameActive: {
-    color: theme.colors.primaryDark,
-  },
-  locationZone: {
-    marginTop: 4,
-    color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 12,
-  },
-  locationZoneActive: {
-    color: theme.colors.primaryDark,
-  },
-  spacer: {
-    height: theme.spacing.sm,
+
+  // ── Action buttons ────────────────────────────────────────────────────────
+  btnGap: {
+    height: 10,
   },
   legalRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.sm,
+    justifyContent: 'center',
+    gap: 10,
     marginTop: theme.spacing.md,
   },
   legalLink: {
@@ -847,9 +792,112 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textDecorationLine: 'underline',
   },
-  legalDivider: {
+  legalDot: {
+    color: theme.colors.border,
+    fontSize: 13,
+  },
+
+  // ── Support card ──────────────────────────────────────────────────────────
+  supportCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.lg,
+    ...theme.shadow,
+  },
+  supportHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: 4,
+  },
+  supportTitle: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  supportSubtitle: {
     color: theme.colors.textMuted,
     fontFamily: appFonts.body,
     fontSize: 13,
+    marginTop: 2,
+    lineHeight: 18,
+  },
+
+  // ── Chips (support category/severity) ────────────────────────────────────
+  chipGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: theme.spacing.sm,
+  },
+  chip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  chipActive: {
+    borderColor: theme.colors.primary,
+    backgroundColor: '#EEF3FB',
+  },
+  chipText: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.heading,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  chipTextActive: {
+    color: theme.colors.primary,
+  },
+
+  // ── Report cards ──────────────────────────────────────────────────────────
+  reportCard: {
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: theme.spacing.md,
+    marginTop: theme.spacing.sm,
+    backgroundColor: theme.colors.background,
+  },
+  reportCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginBottom: 4,
+  },
+  reportTitle: {
+    flex: 1,
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  reportPill: {
+    backgroundColor: theme.colors.chip,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  reportPillText: {
+    color: theme.colors.chipText,
+    fontFamily: appFonts.heading,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  reportMeta: {
+    marginTop: 2,
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 12,
+    lineHeight: 17,
   },
 });

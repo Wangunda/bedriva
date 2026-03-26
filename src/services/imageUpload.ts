@@ -22,6 +22,28 @@ async function ensurePermission(source: PickSource) {
     return;
   }
 
+  // Check current permission status first — avoids an unnecessary dialog
+  // when already granted, and catches the permanently-denied state early.
+  const existing =
+    source === 'camera'
+      ? await ImagePicker.getCameraPermissionsAsync()
+      : await ImagePicker.getMediaLibraryPermissionsAsync();
+
+  if (existing.granted) {
+    return; // already have access, nothing to do
+  }
+
+  // If the user permanently denied permission (tapped "Don't ask again"),
+  // the OS will never show the dialog again — guide them to Settings instead.
+  if (existing.canAskAgain === false) {
+    throw new Error(
+      source === 'camera'
+        ? 'Camera access is blocked. Go to your device Settings → Apps → Bedriva → Permissions and enable Camera, then try again.'
+        : 'Photo library access is blocked. Go to your device Settings → Apps → Bedriva → Permissions and enable Photos/Media, then try again.'
+    );
+  }
+
+  // Ask the OS to show the permission dialog.
   const permission =
     source === 'camera'
       ? await ImagePicker.requestCameraPermissionsAsync()
@@ -30,8 +52,8 @@ async function ensurePermission(source: PickSource) {
   if (!permission.granted) {
     throw new Error(
       source === 'camera'
-        ? 'Camera permission is required to take a photo.'
-        : 'Photo library permission is required to choose an image.'
+        ? 'Camera permission was not granted. Please allow camera access to take a photo.'
+        : 'Photo library permission was not granted. Please allow photo access to choose an image.'
     );
   }
 }

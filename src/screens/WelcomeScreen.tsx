@@ -1,6 +1,15 @@
 import React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Button from '../components/Button';
 import { appFonts, theme } from '../constants/theme';
@@ -8,145 +17,106 @@ import { RootStackParamList } from '../navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Welcome'>;
 
+const FEATURES = [
+  { icon: 'shield-checkmark-outline' as const, label: 'Vetted drivers' },
+  { icon: 'navigate-outline' as const, label: 'Live tracking' },
+  { icon: 'receipt-outline' as const, label: 'Audit alerts' },
+];
+
 export default function WelcomeScreen({ navigation }: Props) {
   const { width, height } = useWindowDimensions();
   const isCompact = width < 520;
-  const isVeryCompact = width < 390;
-  const shouldTopAlign = isCompact || height < 760;
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
         contentContainerStyle={[
-          styles.scrollContent,
+          styles.scroll,
           {
-            justifyContent: shouldTopAlign ? 'flex-start' : 'center',
             paddingHorizontal: isCompact ? theme.spacing.lg : theme.spacing.xl,
-            paddingVertical: isCompact ? theme.spacing.lg : theme.spacing.xxl,
             minHeight: height,
           },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.canvas}>
-          <View
-            style={[
-              styles.topGlow,
-              isCompact ? { width: 140, height: 140, borderRadius: 70, top: 24 } : null,
-            ]}
-          />
-          <View
-            style={[
-              styles.bottomGlow,
-              isCompact
-                ? { width: 140, height: 140, borderRadius: 70, bottom: 56, left: -20 }
-                : null,
-            ]}
-          />
+        {/* Ambient glows */}
+        <View style={styles.glowTop} />
+        <View style={styles.glowBottom} />
 
-          <View
-            style={[
-              styles.logoBadge,
-              isCompact
-                ? {
-                    width: 72,
-                    height: 72,
-                    borderRadius: 22,
-                    marginBottom: theme.spacing.lg,
-                  }
-                : null,
-            ]}
-          >
-            <Image
-              source={require('../../assets/logo.png')}
-              style={[
-                styles.logo,
-                isCompact ? { width: 44, height: 44 } : null,
-              ]}
-              resizeMode="contain"
-            />
+        <View style={styles.canvas}>
+          {/* ── Hero ─────────────────────────────────────────────────────── */}
+          <View style={styles.hero}>
+            <View style={styles.logoBadge}>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={styles.logo}
+                resizeMode="contain"
+              />
+            </View>
+
+            <Text style={styles.brandEyebrow}>Bedriva</Text>
+
+            <Text style={[styles.heroTitle, isCompact && { fontSize: 34, lineHeight: 42 }]}>
+              Your car.{'\n'}A trusted{'\n'}driver.
+            </Text>
+
+            <Text style={styles.heroBody}>
+              Book a vetted designated driver across Nairobi — track the route
+              live, pay cash, and receive audit-ready notifications.
+            </Text>
+
+            {/* Feature pills */}
+            <View style={styles.pillRow}>
+              {FEATURES.map((f) => (
+                <View key={f.icon} style={styles.pill}>
+                  <Ionicons name={f.icon} size={12} color="#7FA8C9" />
+                  <Text style={styles.pillText}>{f.label}</Text>
+                </View>
+              ))}
+            </View>
           </View>
 
-          <Text
-            style={[
-              styles.eyebrow,
-              isCompact ? { fontSize: 12, marginBottom: theme.spacing.xs } : null,
-            ]}
-          >
-            Bedriva Enterprise Mobility
-          </Text>
-          <Text
-            style={[
-              styles.title,
-              isCompact
-                ? {
-                    fontSize: isVeryCompact ? 24 : 27,
-                    lineHeight: isVeryCompact ? 31 : 35,
-                  }
-                : null,
-            ]}
-          >
-            Book a trusted driver for your own car, track the route live, and close cash
-            payments with audit-ready alerts.
-          </Text>
-          <Text
-            style={[
-              styles.subtitle,
-              isCompact ? { fontSize: 15, lineHeight: 22 } : null,
-            ]}
-          >
-            Customers can request vetted drivers across Nairobi service zones. Drivers can
-            manage assignments, pricing, and availability from one dashboard.
-          </Text>
-
-          <View
-            style={[
-              styles.panel,
-              isCompact ? { marginTop: theme.spacing.xl, padding: theme.spacing.md } : null,
-            ]}
-          >
+          {/* ── Actions ──────────────────────────────────────────────────── */}
+          <View style={styles.actions}>
             <Button
               title="Create Customer Account"
               onPress={() => navigation.navigate('Register', { role: 'customer' })}
               variant="primary"
             />
-            <View style={styles.spacer} />
+            <View style={styles.btnGap} />
             <Button
               title="Join as Driver"
               onPress={() => navigation.navigate('Register', { role: 'driver' })}
               variant="secondary"
             />
-            <View style={styles.spacer} />
-            <Button
-              title="Sign In"
+
+            {/* Divider */}
+            <View style={styles.orRow}>
+              <View style={styles.orLine} />
+              <Text style={styles.orText}>already have an account?</Text>
+              <View style={styles.orLine} />
+            </View>
+
+            <Pressable
+              style={({ pressed }) => [styles.signInBtn, pressed && styles.signInBtnPressed]}
               onPress={() => navigation.navigate('Login')}
-              variant="ghost"
-            />
-            <View style={styles.spacer} />
-            <Button
-              title="Admin Sign In"
-              onPress={() => navigation.navigate('Login', { role: 'admin' })}
-              variant="ghost"
-            />
+            >
+              <Text style={styles.signInBtnText}>Sign In</Text>
+            </Pressable>
           </View>
 
-          <Text
-            style={[
-              styles.footer,
-              isCompact ? { fontSize: 12, lineHeight: 18 } : null,
-            ]}
-          >
-            Cash payment is enabled by default. Email notifications are logged for account,
-            request, and payment events.
-          </Text>
-
-          <View style={styles.legalRow}>
-            <Pressable onPress={() => navigation.navigate('PrivacyPolicy')}>
-              <Text style={styles.legalLink}>Privacy Policy</Text>
+          {/* ── Footer ───────────────────────────────────────────────────── */}
+          <View style={styles.footer}>
+            <Pressable onPress={() => navigation.navigate('Login', { role: 'admin' })}>
+              <Text style={styles.footerLink}>Admin</Text>
             </Pressable>
-            <Text style={styles.legalDivider}>·</Text>
+            <Text style={styles.footerDot}>·</Text>
+            <Pressable onPress={() => navigation.navigate('PrivacyPolicy')}>
+              <Text style={styles.footerLink}>Privacy</Text>
+            </Pressable>
+            <Text style={styles.footerDot}>·</Text>
             <Pressable onPress={() => navigation.navigate('Terms')}>
-              <Text style={styles.legalLink}>Terms of Service</Text>
+              <Text style={styles.footerLink}>Terms</Text>
             </Pressable>
           </View>
         </View>
@@ -160,103 +130,160 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.backgroundStrong,
   },
-  scrollContent: {
+  scroll: {
     flexGrow: 1,
+    paddingBottom: theme.spacing.xxl,
   },
-  canvas: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-  },
-  topGlow: {
+
+  // ── Ambient glows ────────────────────────────────────────────────────────
+  glowTop: {
     position: 'absolute',
-    top: 52,
-    right: -30,
-    width: 180,
-    height: 180,
-    borderRadius: 90,
+    top: 36,
+    right: -24,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
     backgroundColor: '#1E3A8A',
-    opacity: 0.35,
+    opacity: 0.28,
   },
-  bottomGlow: {
+  glowBottom: {
     position: 'absolute',
-    bottom: 90,
-    left: -40,
-    width: 180,
-    height: 180,
-    borderRadius: 90,
+    bottom: 100,
+    left: -36,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
     backgroundColor: '#0F766E',
-    opacity: 0.25,
+    opacity: 0.18,
+  },
+
+  canvas: {
+    flex: 1,
+    maxWidth: 480,
+    alignSelf: 'center',
+    width: '100%',
+  },
+
+  // ── Hero ─────────────────────────────────────────────────────────────────
+  hero: {
+    paddingTop: 60,
+    paddingBottom: 44,
   },
   logoBadge: {
-    width: 88,
-    height: 88,
-    borderRadius: 28,
+    width: 80,
+    height: 80,
+    borderRadius: 24,
     backgroundColor: '#153E75',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: theme.spacing.xl,
+    marginBottom: 26,
   },
   logo: {
-    width: 58,
-    height: 58,
+    width: 50,
+    height: 50,
   },
-  eyebrow: {
-    color: '#9FB8D2',
+  brandEyebrow: {
+    color: '#7FA8C9',
     fontFamily: appFonts.heading,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 0.8,
+    letterSpacing: 2,
     textTransform: 'uppercase',
-    marginBottom: theme.spacing.sm,
+    marginBottom: 12,
   },
-  title: {
+  heroTitle: {
     color: theme.colors.textInverse,
     fontFamily: appFonts.heading,
-    fontSize: 32,
+    fontSize: 42,
     fontWeight: '800',
-    lineHeight: 40,
+    lineHeight: 50,
+    marginBottom: 18,
   },
-  subtitle: {
-    marginTop: theme.spacing.lg,
-    color: '#D6E3F2',
+  heroBody: {
+    color: '#C0D6EA',
     fontFamily: appFonts.body,
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 24,
+    marginBottom: 26,
   },
-  panel: {
-    marginTop: theme.spacing.xxl,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    padding: theme.spacing.lg,
+  pillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
   },
-  spacer: {
-    height: theme.spacing.sm,
-  },
-  footer: {
-    marginTop: theme.spacing.lg,
-    color: '#B5C8DD',
-    fontFamily: appFonts.body,
-    fontSize: 13,
-    lineHeight: 20,
-  },
-  legalRow: {
+  pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.md,
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
-  legalLink: {
-    color: '#9FB8D2',
+  pillText: {
+    color: '#7FA8C9',
     fontFamily: appFonts.body,
-    fontSize: 13,
-    textDecorationLine: 'underline',
+    fontSize: 12,
   },
-  legalDivider: {
-    color: '#9FB8D2',
+
+  // ── Actions ──────────────────────────────────────────────────────────────
+  actions: {
+    marginBottom: theme.spacing.xl,
+  },
+  btnGap: {
+    height: 10,
+  },
+  orRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginVertical: 20,
+  },
+  orLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  orText: {
+    color: '#5C7A94',
     fontFamily: appFonts.body,
-    fontSize: 13,
+    fontSize: 12,
+  },
+  signInBtn: {
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    paddingVertical: 15,
+    alignItems: 'center',
+  },
+  signInBtnPressed: {
+    opacity: 0.65,
+  },
+  signInBtnText: {
+    color: theme.colors.textInverse,
+    fontFamily: appFonts.heading,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+
+  // ── Footer ───────────────────────────────────────────────────────────────
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: theme.spacing.sm,
+  },
+  footerLink: {
+    color: '#5C7A94',
+    fontFamily: appFonts.body,
+    fontSize: 12,
+  },
+  footerDot: {
+    color: '#3A5068',
+    fontSize: 12,
   },
 });

@@ -1,8 +1,8 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Button from '../components/Button';
 import StatePanel from '../components/StatePanel';
 import { appFonts, theme } from '../constants/theme';
 import { useAppContext } from '../context/AppContext';
@@ -11,47 +11,43 @@ import { formatDateTime } from '../utils/formatters';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Alerts'>;
 
-function getStatusStyle(status: string) {
-  if (status === 'failed') {
-    return {
-      backgroundColor: '#FFF4E5',
-      color: theme.colors.warning,
-    };
-  }
+type StatusStyle = { bg: string; color: string; icon: React.ComponentProps<typeof Ionicons>['name'] };
 
-  if (status === 'partial') {
-    return {
-      backgroundColor: '#FEF3C7',
-      color: '#92400E',
-    };
-  }
+function getStatusStyle(status: string): StatusStyle {
+  if (status === 'failed')  return { bg: '#FFF4E5', color: theme.colors.warning,  icon: 'close-circle' };
+  if (status === 'partial') return { bg: '#FEF3C7', color: '#92400E',             icon: 'warning' };
+  if (status === 'sent')    return { bg: '#DCFCE7', color: theme.colors.success,  icon: 'checkmark-circle' };
+  if (status === 'skipped') return { bg: '#F1F5F9', color: theme.colors.textMuted, icon: 'remove-circle' };
+  return                           { bg: '#EEF3FB', color: theme.colors.primary,  icon: 'time' };
+}
 
-  if (status === 'sent') {
-    return {
-      backgroundColor: '#DCFCE7',
-      color: theme.colors.accent,
-    };
-  }
-
-  if (status === 'skipped') {
-    return {
-      backgroundColor: '#E5E7EB',
-      color: theme.colors.textMuted,
-    };
-  }
-
-  return {
-    backgroundColor: '#DCE7F9',
-    color: theme.colors.primaryDark,
-  };
+function getKindColor(kind: string): string {
+  if (kind === 'payment') return theme.colors.success;
+  if (kind === 'request') return theme.colors.accent;
+  return theme.colors.primary;
 }
 
 function getAlertLabel(value: string | undefined, fallback: string) {
-  return String(value || fallback).replace(/([a-z])([A-Z])/g, '$1 $2').toUpperCase();
+  return String(value || fallback)
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/-/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+// ── Compact delivery pill ─────────────────────────────────────────────────
+function DeliveryPill({ channel, status }: { channel: string; status: string }) {
+  const s = getStatusStyle(status);
+  return (
+    <View style={[styles.deliveryPill, { backgroundColor: s.bg }]}>
+      <Ionicons name={s.icon} size={11} color={s.color} />
+      <Text style={[styles.deliveryPillText, { color: s.color }]}>{channel}</Text>
+    </View>
+  );
 }
 
 export default function AlertsScreen({ navigation }: Props) {
   const { session, alerts } = useAppContext();
+
   const relevantAlerts = alerts
     .filter((alert) => alert?.recipientId === session?.userId)
     .sort((left, right) =>
@@ -60,18 +56,45 @@ export default function AlertsScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.headerCard}>
-          <Text style={styles.eyebrow}>Notification Ledger</Text>
-          <Text style={styles.title}>Delivered notification alerts</Text>
-          <Text style={styles.subtitle}>
-            Request confirmations, payment notices, and account alerts are tracked here with
-            real email, push, and SMS delivery status from the backend.
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ── Page header ─────────────────────────────────────────────── */}
+        <View style={styles.pageHeader}>
+          <Text style={styles.pageEyebrow}>Notifications</Text>
+          <Text style={styles.pageTitle}>Alerts</Text>
+          <Text style={styles.pageSubtitle}>
+            {relevantAlerts.length > 0
+              ? `${relevantAlerts.length} notification${relevantAlerts.length !== 1 ? 's' : ''} logged`
+              : 'No alerts yet'}
           </Text>
         </View>
 
+        {/* ── Nav shortcuts ───────────────────────────────────────────── */}
+        <View style={styles.shortcutRow}>
+          <Pressable
+            style={styles.shortcut}
+            onPress={() => navigation.navigate('TripHistory')}
+          >
+            <Ionicons name="time-outline" size={15} color={theme.colors.primary} />
+            <Text style={styles.shortcutText}>Activity</Text>
+            <Ionicons name="chevron-forward" size={13} color={theme.colors.border} />
+          </Pressable>
+          <View style={styles.shortcutDivider} />
+          <Pressable
+            style={styles.shortcut}
+            onPress={() => navigation.navigate('Profile')}
+          >
+            <Ionicons name="person-outline" size={15} color={theme.colors.primary} />
+            <Text style={styles.shortcutText}>Profile</Text>
+            <Ionicons name="chevron-forward" size={13} color={theme.colors.border} />
+          </Pressable>
+        </View>
+
+        {/* ── Empty state ─────────────────────────────────────────────── */}
         {relevantAlerts.length === 0 ? (
-          <View style={styles.emptyCard}>
+          <View style={styles.emptyWrap}>
             <StatePanel
               title="No email alerts yet"
               description="Alerts will appear once you register, request a driver, or confirm a cash payment."
@@ -81,14 +104,14 @@ export default function AlertsScreen({ navigation }: Props) {
           </View>
         ) : (
           relevantAlerts.map((alert, index) => {
-            const alertKind = typeof alert.kind === 'string' ? alert.kind : 'account';
-            const alertStatus = typeof alert.status === 'string' ? alert.status : 'queued';
-            const emailStatus =
-              typeof alert.emailStatus === 'string' ? alert.emailStatus : 'queued';
-            const pushStatus =
-              typeof alert.pushStatus === 'string' ? alert.pushStatus : 'skipped';
-            const smsStatus = typeof alert.smsStatus === 'string' ? alert.smsStatus : 'skipped';
-            const statusStyle = getStatusStyle(alertStatus);
+            const alertKind    = typeof alert.kind        === 'string' ? alert.kind        : 'account';
+            const alertStatus  = typeof alert.status      === 'string' ? alert.status      : 'queued';
+            const emailStatus  = typeof alert.emailStatus === 'string' ? alert.emailStatus : 'queued';
+            const pushStatus   = typeof alert.pushStatus  === 'string' ? alert.pushStatus  : 'skipped';
+            const smsStatus    = typeof alert.smsStatus   === 'string' ? alert.smsStatus   : 'skipped';
+            const overallStyle = getStatusStyle(alertStatus);
+            const kindColor    = getKindColor(alertKind);
+
             const subject =
               typeof alert.subject === 'string' && alert.subject.trim()
                 ? alert.subject
@@ -96,61 +119,56 @@ export default function AlertsScreen({ navigation }: Props) {
             const body =
               typeof alert.body === 'string' && alert.body.trim()
                 ? alert.body
-                : 'No notification details are available for this alert.';
+                : 'No notification details available.';
             const createdAt =
-              typeof alert.createdAt === 'string' ? formatDateTime(alert.createdAt) : 'Not available';
+              typeof alert.createdAt === 'string'
+                ? formatDateTime(alert.createdAt)
+                : 'Not available';
 
             return (
               <View key={alert.id || `alert-${index}`} style={styles.alertCard}>
-                <View style={styles.alertHeader}>
-                  <Text style={styles.kindBadge}>{getAlertLabel(alertKind, 'account')}</Text>
-                  <Text
-                    style={[
-                      styles.statusBadge,
-                      {
-                        backgroundColor: statusStyle.backgroundColor,
-                        color: statusStyle.color,
-                      },
-                    ]}
-                  >
-                    {getAlertLabel(alertStatus, 'queued')}
-                  </Text>
+
+                {/* ── Top row: kind badge + status badge ───────────── */}
+                <View style={styles.alertTopRow}>
+                  <View style={[styles.kindBadge, { backgroundColor: kindColor + '18' }]}>
+                    <Text style={[styles.kindBadgeText, { color: kindColor }]}>
+                      {getAlertLabel(alertKind, 'Account')}
+                    </Text>
+                  </View>
+                  <View style={[styles.overallBadge, { backgroundColor: overallStyle.bg }]}>
+                    <Ionicons name={overallStyle.icon} size={12} color={overallStyle.color} />
+                    <Text style={[styles.overallBadgeText, { color: overallStyle.color }]}>
+                      {getAlertLabel(alertStatus, 'Queued')}
+                    </Text>
+                  </View>
                 </View>
+
+                {/* ── Subject ──────────────────────────────────────── */}
                 <Text style={styles.subject}>{subject}</Text>
-                <Text style={styles.meta}>Email: {alert.to || 'Not provided'}</Text>
-                <Text style={styles.meta}>Phone: {alert.phone || 'Not provided'}</Text>
-                <Text style={styles.meta}>Created: {createdAt}</Text>
-                <View style={styles.channelWrap}>
-                  <View style={styles.channelRow}>
-                    <Text style={styles.channelLabel}>Email</Text>
-                    <Text style={styles.channelStatus}>{getAlertLabel(emailStatus, 'queued')}</Text>
-                  </View>
-                  {alert.emailSentAt ? (
-                    <Text style={styles.channelMeta}>Sent: {formatDateTime(alert.emailSentAt)}</Text>
+
+                {/* ── Recipient + date ─────────────────────────────── */}
+                <View style={styles.recipientRow}>
+                  {alert.to ? (
+                    <View style={styles.recipientItem}>
+                      <Ionicons name="mail-outline" size={12} color={theme.colors.textMuted} />
+                      <Text style={styles.recipientText} numberOfLines={1}>{alert.to}</Text>
+                    </View>
                   ) : null}
-                  {alert.emailError ? <Text style={styles.channelError}>{alert.emailError}</Text> : null}
-                </View>
-                <View style={styles.channelWrap}>
-                  <View style={styles.channelRow}>
-                    <Text style={styles.channelLabel}>Push</Text>
-                    <Text style={styles.channelStatus}>{getAlertLabel(pushStatus, 'skipped')}</Text>
+                  <View style={styles.recipientItem}>
+                    <Ionicons name="calendar-outline" size={12} color={theme.colors.textMuted} />
+                    <Text style={styles.recipientText}>{createdAt}</Text>
                   </View>
-                  {alert.pushSentAt ? (
-                    <Text style={styles.channelMeta}>Sent: {formatDateTime(alert.pushSentAt)}</Text>
-                  ) : null}
-                  {alert.pushError ? <Text style={styles.channelError}>{alert.pushError}</Text> : null}
                 </View>
-                <View style={styles.channelWrap}>
-                  <View style={styles.channelRow}>
-                    <Text style={styles.channelLabel}>SMS</Text>
-                    <Text style={styles.channelStatus}>{getAlertLabel(smsStatus, 'skipped')}</Text>
-                  </View>
-                  {alert.smsSentAt ? (
-                    <Text style={styles.channelMeta}>Sent: {formatDateTime(alert.smsSentAt)}</Text>
-                  ) : null}
-                  {alert.smsError ? <Text style={styles.channelError}>{alert.smsError}</Text> : null}
+
+                {/* ── Delivery status pills ────────────────────────── */}
+                <View style={styles.deliveryRow}>
+                  <DeliveryPill channel="Email" status={emailStatus} />
+                  <DeliveryPill channel="Push"  status={pushStatus} />
+                  <DeliveryPill channel="SMS"   status={smsStatus} />
                 </View>
-                <Text style={styles.body}>{body}</Text>
+
+                {/* ── Message body ─────────────────────────────────── */}
+                <Text style={styles.bodyText}>{body}</Text>
               </View>
             );
           })
@@ -166,140 +184,174 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   content: {
-    padding: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxl,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: 100,
   },
-  headerCard: {
-    backgroundColor: theme.colors.backgroundStrong,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.xl,
-    ...theme.shadow,
+
+  // ── Page header ──────────────────────────────────────────────────────────
+  pageHeader: {
+    marginBottom: theme.spacing.lg,
   },
-  eyebrow: {
-    color: '#9FB8D2',
+  pageEyebrow: {
+    color: theme.colors.primary,
     fontFamily: appFonts.heading,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.8,
+    letterSpacing: 1,
     textTransform: 'uppercase',
+    marginBottom: 4,
   },
-  title: {
-    marginTop: theme.spacing.sm,
-    color: theme.colors.textInverse,
+  pageTitle: {
+    color: theme.colors.text,
     fontFamily: appFonts.heading,
     fontSize: 28,
     fontWeight: '800',
   },
-  subtitle: {
-    marginTop: theme.spacing.sm,
-    color: '#D6E3F2',
-    fontFamily: appFonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  alertCard: {
-    marginTop: theme.spacing.xl,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: theme.spacing.xl,
-    ...theme.shadow,
-  },
-  alertHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: theme.spacing.sm,
-  },
-  kindBadge: {
-    color: theme.colors.primaryDark,
-    backgroundColor: '#DCE7F9',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    fontFamily: appFonts.heading,
-    fontSize: 11,
-    fontWeight: '700',
-    overflow: 'hidden',
-  },
-  statusBadge: {
-    color: theme.colors.accent,
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    fontFamily: appFonts.heading,
-    fontSize: 11,
-    fontWeight: '700',
-    overflow: 'hidden',
-  },
-  subject: {
-    marginTop: theme.spacing.md,
-    color: theme.colors.text,
-    fontFamily: appFonts.heading,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  meta: {
-    marginTop: 6,
+  pageSubtitle: {
     color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 13,
-  },
-  body: {
-    marginTop: theme.spacing.md,
-    color: theme.colors.text,
     fontFamily: appFonts.body,
     fontSize: 14,
-    lineHeight: 21,
+    marginTop: 4,
   },
-  channelWrap: {
-    marginTop: theme.spacing.md,
+
+  // ── Shortcut row ─────────────────────────────────────────────────────────
+  shortcutRow: {
+    flexDirection: 'row',
+    backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.md,
-    backgroundColor: '#F8FBFF',
     borderWidth: 1,
     borderColor: theme.colors.border,
-    padding: theme.spacing.md,
+    marginBottom: theme.spacing.xl,
+    overflow: 'hidden',
   },
-  channelRow: {
+  shortcut: {
+    flex: 1,
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: theme.spacing.md,
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 12,
+    gap: 6,
   },
-  channelLabel: {
+  shortcutDivider: {
+    width: 1,
+    backgroundColor: theme.colors.border,
+    marginVertical: 10,
+  },
+  shortcutText: {
+    flex: 1,
     color: theme.colors.text,
     fontFamily: appFonts.heading,
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
-  channelStatus: {
-    color: theme.colors.primaryDark,
-    fontFamily: appFonts.heading,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  channelMeta: {
-    marginTop: 6,
-    color: theme.colors.textMuted,
-    fontFamily: appFonts.body,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  channelError: {
-    marginTop: 6,
-    color: theme.colors.warning,
-    fontFamily: appFonts.body,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  emptyCard: {
-    marginTop: theme.spacing.xl,
+
+  // ── Empty ────────────────────────────────────────────────────────────────
+  emptyWrap: {
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.lg,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: theme.colors.border,
     padding: theme.spacing.xl,
+  },
+
+  // ── Alert card ───────────────────────────────────────────────────────────
+  alertCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
     ...theme.shadow,
+  },
+
+  // Top row badges
+  alertTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+    gap: 8,
+  },
+  kindBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  kindBadgeText: {
+    fontFamily: appFonts.heading,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  overallBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  overallBadgeText: {
+    fontFamily: appFonts.heading,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+
+  // Subject
+  subject: {
+    color: theme.colors.text,
+    fontFamily: appFonts.heading,
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 8,
+    lineHeight: 22,
+  },
+
+  // Recipient + date
+  recipientRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 12,
+  },
+  recipientItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  recipientText: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 12,
+  },
+
+  // Delivery pills row
+  deliveryRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 12,
+  },
+  deliveryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  deliveryPillText: {
+    fontFamily: appFonts.heading,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+
+  // Body
+  bodyText: {
+    color: theme.colors.textMuted,
+    fontFamily: appFonts.body,
+    fontSize: 13,
+    lineHeight: 20,
   },
 });
