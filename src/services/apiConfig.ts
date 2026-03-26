@@ -12,7 +12,8 @@ export const BEDRIVA_REQUIRED_BACKEND_CAPABILITIES = [
   'maps.tripPreview',
   'drivers.location.write',
   'requests.tracking',
-  'notifications.pushToken.write',
+  // 'notifications.pushToken.write' — omitted until Firebase / FCM is configured
+  // (see src/services/pushNotifications.ts → PUSH_NOTIFICATIONS_ENABLED)
 ] as const;
 
 export type BedrivaBackendCapability =

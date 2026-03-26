@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import type { ImagePickerAsset } from 'expo-image-picker';
 import { Platform } from 'react-native';
 import { uploadImage } from './api';
 import { ApiError } from './apiErrors';
@@ -75,11 +76,15 @@ function canFallbackToLocalImage(error: unknown) {
   );
 }
 
-export async function pickAndUploadImage({
-  source,
-  category,
-  aspect,
-}: PickAndUploadOptions) {
+/**
+ * Checks permission and launches the camera or photo library.
+ * Returns the picked asset, or null if the user cancelled.
+ * Throws an Error (with a user-readable message) if permission is denied.
+ */
+export async function pickImage(
+  source: PickSource,
+  aspect?: [number, number]
+): Promise<ImagePickerAsset | null> {
   await ensurePermission(source);
 
   const options = buildImagePickerOptions(aspect);
@@ -98,6 +103,18 @@ export async function pickAndUploadImage({
     throw new Error('Please select an image file.');
   }
 
+  return asset;
+}
+
+/**
+ * Uploads a picked asset to cloud storage.
+ * Falls back to the local device URI when the cloud upload endpoint is
+ * unreachable, returns a 5xx error, or returns 404.
+ */
+export async function uploadPickedImage(
+  asset: ImagePickerAsset,
+  category: UploadCategory
+): Promise<PickAndUploadResult> {
   try {
     const uploaded = await uploadImage(asset, category);
     return {
@@ -114,4 +131,18 @@ export async function pickAndUploadImage({
 
     throw error;
   }
+}
+
+/**
+ * Convenience wrapper: pick an image then upload it in one call.
+ * Returns null if the user cancelled without selecting an image.
+ */
+export async function pickAndUploadImage({
+  source,
+  category,
+  aspect,
+}: PickAndUploadOptions): Promise<PickAndUploadResult | null> {
+  const asset = await pickImage(source, aspect);
+  if (!asset) return null;
+  return uploadPickedImage(asset, category);
 }

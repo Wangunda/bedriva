@@ -7,14 +7,12 @@ import {
   CustomerProfileUpdate,
   CustomerRegistrationInput,
   DriverProfile,
-  DriverVerificationUpdateInput,
   DriverProfileUpdate,
   DriverRegistrationInput,
   EmailAlert,
   LoginInput,
   PaymentRecord,
   PayoutRecord,
-  PayoutUpdateInput,
   ReviewInput,
   ReviewRecord,
   RideRequest,
@@ -22,7 +20,6 @@ import {
   Session,
   SupportReport,
   SupportReportInput,
-  SupportReportStatus,
   TripShareInput,
   TripShareRecord,
 } from '../types';
@@ -50,10 +47,6 @@ import {
   storeAuthToken,
   submitRideReview as submitRideReviewRequest,
   toggleDriverAvailability as toggleDriverAvailabilityRequest,
-  updateDriverVerification as updateDriverVerificationRequest,
-  updatePayoutStatus as updatePayoutStatusRequest,
-  updateSupportReportStatus as updateSupportReportStatusRequest,
-  retryAlertDelivery as retryAlertDeliveryRequest,
   unregisterPushToken as unregisterPushTokenRequest,
   updateDriverLocation as updateDriverLocationRequest,
   updateCustomerProfile as updateCustomerProfileRequest,
@@ -152,13 +145,6 @@ type AppContextValue = {
   shareTrip: (requestId: string, input: TripShareInput) => Promise<void>;
   revokeTripShare: (requestId: string, shareId: string) => Promise<void>;
   createSupportReport: (input: SupportReportInput) => Promise<void>;
-  updateDriverVerification: (
-    driverId: string,
-    input: DriverVerificationUpdateInput
-  ) => Promise<void>;
-  updateSupportReportStatus: (reportId: string, status: SupportReportStatus) => Promise<void>;
-  updatePayoutStatus: (payoutId: string, input: PayoutUpdateInput) => Promise<void>;
-  retryAlertDelivery: (alertId: string) => Promise<void>;
   toggleDriverAvailability: (available: boolean) => Promise<void>;
   refreshState: () => Promise<void>;
   getDriverById: (driverId: string) => DriverProfile | undefined;
@@ -686,30 +672,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setState(normalizeBootstrapPayload(response.bootstrap));
   }
 
-  async function updateDriverVerification(driverId: string, input: DriverVerificationUpdateInput) {
-    const token = await requireToken();
-    const response = await updateDriverVerificationRequest(driverId, input, token);
-    setState(normalizeBootstrapPayload(response.bootstrap));
-  }
-
-  async function updateSupportReportStatus(reportId: string, status: SupportReportStatus) {
-    const token = await requireToken();
-    const response = await updateSupportReportStatusRequest(reportId, status, token);
-    setState(normalizeBootstrapPayload(response.bootstrap));
-  }
-
-  async function updatePayoutStatus(payoutId: string, input: PayoutUpdateInput) {
-    const token = await requireToken();
-    const response = await updatePayoutStatusRequest(payoutId, input, token);
-    setState(normalizeBootstrapPayload(response.bootstrap));
-  }
-
-  async function retryAlertDelivery(alertId: string) {
-    const token = await requireToken();
-    const response = await retryAlertDeliveryRequest(alertId, token);
-    setState(normalizeBootstrapPayload(response.bootstrap));
-  }
-
   async function toggleDriverAvailability(available: boolean) {
     const token = await requireToken();
     const response = await toggleDriverAvailabilityRequest(available, token);
@@ -806,10 +768,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         shareTrip,
         revokeTripShare,
         createSupportReport,
-        updateDriverVerification,
-        updateSupportReportStatus,
-        updatePayoutStatus,
-        retryAlertDelivery,
         toggleDriverAvailability,
         refreshState,
         getDriverById,

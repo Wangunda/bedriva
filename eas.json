@@ -1,7 +1,6 @@
 {
   "cli": {
     "version": ">= 14.0.0",
-    "requireCommit": true,
     "appVersionSource": "remote"
   },
   "build": {
@@ -16,12 +15,18 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_LOCAL_MODE": "true"
       }
     },
     "production": {
       "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_LOCAL_MODE": "false"
       }
     }
   },

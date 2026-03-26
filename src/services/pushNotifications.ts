@@ -3,7 +3,13 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-let hasLoggedExpoGoNotice = false;
+// ─────────────────────────────────────────────────────────────────────────────
+// Feature flag — set to true once you have added google-services.json (Android)
+// and followed https://docs.expo.dev/push-notifications/fcm-credentials/
+// Until then the app runs fully without push notifications; all alerts are
+// delivered through the in-app Alerts screen via the polling bootstrap refresh.
+// ─────────────────────────────────────────────────────────────────────────────
+const PUSH_NOTIFICATIONS_ENABLED = false;
 
 function isExpoGo() {
   const constantsWithOwnership = Constants as typeof Constants & {
@@ -14,21 +20,6 @@ function isExpoGo() {
   return (
     constantsWithOwnership.appOwnership === 'expo' ||
     constantsWithOwnership.executionEnvironment === 'storeClient'
-  );
-}
-
-function shouldSkipPushRegistration() {
-  return Platform.OS === 'web' || isExpoGo();
-}
-
-function logExpoGoNoticeOnce() {
-  if (hasLoggedExpoGoNotice) {
-    return;
-  }
-
-  hasLoggedExpoGoNotice = true;
-  console.info(
-    '[bedriva-notifications] Push registration is disabled in Expo Go. Use a development build for Android/iOS remote notifications.'
   );
 }
 
@@ -44,10 +35,11 @@ function getConfiguredProjectId() {
 }
 
 export function configureForegroundNotifications() {
-  if (shouldSkipPushRegistration()) {
-    if (isExpoGo()) {
-      logExpoGoNoticeOnce();
-    }
+  if (!PUSH_NOTIFICATIONS_ENABLED) {
+    return;
+  }
+
+  if (Platform.OS === 'web' || isExpoGo()) {
     return;
   }
 
@@ -62,10 +54,11 @@ export function configureForegroundNotifications() {
 }
 
 export async function registerForPushNotificationsAsync() {
-  if (shouldSkipPushRegistration()) {
-    if (isExpoGo()) {
-      logExpoGoNoticeOnce();
-    }
+  if (!PUSH_NOTIFICATIONS_ENABLED) {
+    return null;
+  }
+
+  if (Platform.OS === 'web' || isExpoGo()) {
     return null;
   }
 

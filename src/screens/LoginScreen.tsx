@@ -16,7 +16,7 @@ import { useAppContext } from '../context/AppContext';
 import { useReliabilityContext } from '../context/ReliabilityContext';
 import { appFonts, theme } from '../constants/theme';
 import { RootStackParamList } from '../navigation';
-import { UserRole } from '../types';
+type LoginRole = 'customer' | 'driver';
 import { getErrorMessage } from '../services/apiErrors';
 import { getLoginActionState } from '../utils/screenState';
 import { validateLoginForm } from '../utils/validation';
@@ -24,7 +24,7 @@ import { validateLoginForm } from '../utils/validation';
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 export default function LoginScreen({ navigation, route }: Props) {
-  const [role, setRole] = useState<UserRole>(route.params?.role ?? 'customer');
+  const [role, setRole] = useState<LoginRole>(route.params?.role ?? 'customer');
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
@@ -109,18 +109,6 @@ export default function LoginScreen({ navigation, route }: Props) {
                   Driver
                 </Text>
               </Pressable>
-              <Pressable
-                onPress={() => {
-                  setRole('admin');
-                  setFeedback(null);
-                  setDidAttemptSubmit(false);
-                }}
-                style={[styles.roleChip, role === 'admin' ? styles.roleChipActive : null]}
-              >
-                <Text style={[styles.roleText, role === 'admin' ? styles.roleTextActive : null]}>
-                  Admin
-                </Text>
-              </Pressable>
             </View>
 
             <Input
@@ -157,12 +145,6 @@ export default function LoginScreen({ navigation, route }: Props) {
                 PIN 1111.
               </Text>
             ) : null}
-            {role === 'admin' ? (
-              <Text style={styles.helper}>
-                Demo admin account: +254700000999, PIN 0000. Use this to approve drivers,
-                monitor trips, and review payment and alert logs.
-              </Text>
-            ) : null}
 
             <Button
               title="Sign In"
@@ -170,16 +152,14 @@ export default function LoginScreen({ navigation, route }: Props) {
               disabled={actionState.disabled}
               onPress={handleLogin}
             />
-            {role !== 'admin' ? (
-              <>
-                <View style={styles.buttonSpacer} />
-                <Button
-                  title="Create New Account"
-                  variant="secondary"
-                  onPress={() => navigation.navigate('Register', { role })}
-                />
-              </>
-            ) : null}
+            <>
+              <View style={styles.buttonSpacer} />
+              <Button
+                title="Create New Account"
+                variant="secondary"
+                onPress={() => navigation.navigate('Register', { role })}
+              />
+            </>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -1,6 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { Platform } from 'react-native';
+import * as LocalApi from './localApi';
+
+// ── Local-mode flag (set via EXPO_PUBLIC_LOCAL_MODE=true in eas.json) ─────────
+// When true, ALL API calls go to local AsyncStorage — no backend required.
+// Flip to false (or remove the env var) to use a real backend.
+const LOCAL_MODE = process.env.EXPO_PUBLIC_LOCAL_MODE === 'true';
 import {
   AuthResponse,
   BootstrapPayload,
@@ -8,18 +14,15 @@ import {
   CustomerProfileUpdate,
   CustomerRegistrationInput,
   DriverProfile,
-  DriverVerificationUpdateInput,
   DriverProfileUpdate,
   DriverRegistrationInput,
   LoginInput,
-  PayoutUpdateInput,
   Place,
   PlaceSearchResult,
   ReviewInput,
   RideRequest,
   RideRequestInput,
   SupportReportInput,
-  SupportReportStatus,
   TrackingPayload,
   TripShareInput,
   TripPreview,
@@ -71,16 +74,6 @@ type RequestExecutionOptions = {
   suppressAnalytics?: boolean;
   suppressErrorMonitoring?: boolean;
 };
-
-function isLegacyAdminLoginRoleError(error: unknown, role: string) {
-  return (
-    role === 'admin' &&
-    error instanceof ApiError &&
-    error.path === '/auth/login' &&
-    error.code === 'validation' &&
-    /role must be customer or driver/i.test(error.message)
-  );
-}
 
 function canFallbackToDriverLocationSync(error: unknown) {
   return (
@@ -243,11 +236,16 @@ export async function clearStoredAuthToken() {
   await AsyncStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
+// ── Local-mode: re-export token helpers unchanged (AsyncStorage same) ─────────
+// getStoredAuthToken / storeAuthToken / clearStoredAuthToken are below and work
+// for both modes — local tokens are just prefixed strings like "local:id:role".
+
 export async function uploadImage(
   asset: ImagePickerAsset,
   category: UploadCategory,
   token?: string
 ) {
+  if (LOCAL_MODE) return LocalApi.uploadImage(asset, category);
   const formData = new FormData();
 
   formData.append('category', category);
@@ -285,6 +283,7 @@ export async function uploadImage(
 }
 
 export async function registerCustomer(input: CustomerRegistrationInput) {
+  if (LOCAL_MODE) return LocalApi.registerCustomer(input);
   return request<AuthResponse>('/auth/register/customer', {
     method: 'POST',
     body: JSON.stringify(input),
@@ -292,6 +291,7 @@ export async function registerCustomer(input: CustomerRegistrationInput) {
 }
 
 export async function registerDriver(input: DriverRegistrationInput) {
+  if (LOCAL_MODE) return LocalApi.registerDriver(input);
   return request<AuthResponse>('/auth/register/driver', {
     method: 'POST',
     body: JSON.stringify(input),
@@ -299,37 +299,22 @@ export async function registerDriver(input: DriverRegistrationInput) {
 }
 
 export async function login(input: LoginInput) {
-  try {
-    return await request<AuthResponse>(
-      '/auth/login',
-      {
-        method: 'POST',
-        body: JSON.stringify(input),
-      },
-      undefined,
-      {
-        suppressErrorMonitoring: true,
-      }
-    );
-  } catch (error) {
-    if (isLegacyAdminLoginRoleError(error, input.role)) {
-      const legacyRoleError = error as ApiError;
-
-      throw new ApiError('Admin sign-in requires the current Bedriva backend.', {
-        code: 'validation',
-        status: legacyRoleError.status,
-        path: legacyRoleError.path,
-        method: legacyRoleError.method,
-        userMessage:
-          'Admin sign-in is not available on the Bedriva backend your app is reaching. Stop old backend processes and restart the current backend with npm run backend.',
-      });
+  if (LOCAL_MODE) return LocalApi.login(input);
+  return request<AuthResponse>(
+    '/auth/login',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+    undefined,
+    {
+      suppressErrorMonitoring: true,
     }
-
-    throw error;
-  }
+  );
 }
 
 export async function logout(token: string) {
+  if (LOCAL_MODE) return LocalApi.logout(token);
   return request<void>(
     '/auth/logout',
     {
@@ -340,6 +325,7 @@ export async function logout(token: string) {
 }
 
 export async function fetchBootstrap(token: string) {
+  if (LOCAL_MODE) return LocalApi.fetchBootstrap(token);
   return request<BootstrapPayload>(
     '/bootstrap',
     {
@@ -350,6 +336,7 @@ export async function fetchBootstrap(token: string) {
 }
 
 export async function updateCustomerProfile(input: CustomerProfileUpdate, token: string) {
+  if (LOCAL_MODE) return LocalApi.updateCustomerProfile(input, token);
   return request<ApiResponseWithBootstrap>(
     '/customers/me',
     {
@@ -361,6 +348,7 @@ export async function updateCustomerProfile(input: CustomerProfileUpdate, token:
 }
 
 export async function updateDriverProfile(input: DriverProfileUpdate, token: string) {
+  if (LOCAL_MODE) return LocalApi.updateDriverProfile(input, token);
   return request<ApiResponseWithBootstrap>(
     '/drivers/me',
     {
@@ -372,6 +360,7 @@ export async function updateDriverProfile(input: DriverProfileUpdate, token: str
 }
 
 export async function toggleDriverAvailability(available: boolean, token: string) {
+  if (LOCAL_MODE) return LocalApi.toggleDriverAvailability(available, token);
   return request<ApiResponseWithBootstrap>(
     '/drivers/me/availability',
     {
@@ -383,6 +372,7 @@ export async function toggleDriverAvailability(available: boolean, token: string
 }
 
 export async function createRideRequest(input: RideRequestInput, token: string) {
+  if (LOCAL_MODE) return LocalApi.createRideRequest(input, token);
   return request<CreateRequestResponse>(
     '/requests',
     {
@@ -394,6 +384,7 @@ export async function createRideRequest(input: RideRequestInput, token: string) 
 }
 
 export async function acceptRideRequest(requestId: string, token: string) {
+  if (LOCAL_MODE) return LocalApi.acceptRideRequest(requestId, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/accept`,
     {
@@ -404,6 +395,7 @@ export async function acceptRideRequest(requestId: string, token: string) {
 }
 
 export async function rejectRideRequest(requestId: string, reason: string, token: string) {
+  if (LOCAL_MODE) return LocalApi.rejectRideRequest(requestId, reason, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/reject`,
     {
@@ -415,6 +407,7 @@ export async function rejectRideRequest(requestId: string, reason: string, token
 }
 
 export async function markDriverArrived(requestId: string, token: string) {
+  if (LOCAL_MODE) return LocalApi.markDriverArrived(requestId, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/arrive`,
     {
@@ -425,6 +418,7 @@ export async function markDriverArrived(requestId: string, token: string) {
 }
 
 export async function markRideInProgress(requestId: string, token: string) {
+  if (LOCAL_MODE) return LocalApi.markRideInProgress(requestId, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/start`,
     {
@@ -439,6 +433,7 @@ export async function initiateMpesaPayment(
   phone: string | undefined,
   token: string
 ) {
+  if (LOCAL_MODE) return LocalApi.initiateMpesaPayment(requestId, phone, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/payments/mpesa/initiate`,
     {
@@ -450,6 +445,7 @@ export async function initiateMpesaPayment(
 }
 
 export async function verifyRidePayment(requestId: string, token: string) {
+  if (LOCAL_MODE) return LocalApi.verifyRidePayment(requestId, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/payments/verify`,
     {
@@ -460,6 +456,7 @@ export async function verifyRidePayment(requestId: string, token: string) {
 }
 
 export async function cancelRideRequest(requestId: string, reason: string, token: string) {
+  if (LOCAL_MODE) return LocalApi.cancelRideRequest(requestId, reason, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/cancel`,
     {
@@ -471,6 +468,7 @@ export async function cancelRideRequest(requestId: string, reason: string, token
 }
 
 export async function completePaidRide(requestId: string, token: string) {
+  if (LOCAL_MODE) return LocalApi.completePaidRide(requestId, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/complete-paid`,
     {
@@ -481,6 +479,7 @@ export async function completePaidRide(requestId: string, token: string) {
 }
 
 export async function completeRideWithCash(requestId: string, token: string) {
+  if (LOCAL_MODE) return LocalApi.completeRideWithCash(requestId, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/complete-cash`,
     {
@@ -491,6 +490,7 @@ export async function completeRideWithCash(requestId: string, token: string) {
 }
 
 export async function submitRideReview(requestId: string, input: ReviewInput, token: string) {
+  if (LOCAL_MODE) return LocalApi.submitRideReview(requestId, input, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/review`,
     {
@@ -502,6 +502,7 @@ export async function submitRideReview(requestId: string, input: ReviewInput, to
 }
 
 export async function shareTrip(requestId: string, input: TripShareInput, token: string) {
+  if (LOCAL_MODE) return LocalApi.shareTrip(requestId, input, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/share`,
     {
@@ -513,6 +514,7 @@ export async function shareTrip(requestId: string, input: TripShareInput, token:
 }
 
 export async function revokeTripShare(requestId: string, shareId: string, token: string) {
+  if (LOCAL_MODE) return LocalApi.revokeTripShare(requestId, shareId, token);
   return request<ApiResponseWithBootstrap>(
     `/requests/${requestId}/shares/${shareId}/revoke`,
     {
@@ -523,6 +525,7 @@ export async function revokeTripShare(requestId: string, shareId: string, token:
 }
 
 export async function createSupportReport(input: SupportReportInput, token: string) {
+  if (LOCAL_MODE) return LocalApi.createSupportReport(input, token);
   return request<ApiResponseWithBootstrap>(
     '/support-reports',
     {
@@ -533,62 +536,8 @@ export async function createSupportReport(input: SupportReportInput, token: stri
   );
 }
 
-export async function updateDriverVerification(
-  driverId: string,
-  input: DriverVerificationUpdateInput,
-  token: string
-) {
-  return request<ApiResponseWithBootstrap>(
-    `/admin/drivers/${driverId}/verification`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    },
-    token
-  );
-}
-
-export async function updateSupportReportStatus(
-  reportId: string,
-  status: SupportReportStatus,
-  token: string
-) {
-  return request<ApiResponseWithBootstrap>(
-    `/admin/support-reports/${reportId}`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    },
-    token
-  );
-}
-
-export async function updatePayoutStatus(
-  payoutId: string,
-  input: PayoutUpdateInput,
-  token: string
-) {
-  return request<ApiResponseWithBootstrap>(
-    `/admin/payouts/${payoutId}`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    },
-    token
-  );
-}
-
-export async function retryAlertDelivery(alertId: string, token: string) {
-  return request<ApiResponseWithBootstrap>(
-    `/admin/alerts/${alertId}/retry`,
-    {
-      method: 'POST',
-    },
-    token
-  );
-}
-
-export async function searchPlaces(query: string, token: string, focus?: Coordinates) {
+export async function searchPlaces(query: string, token: string, focus?: Coordinates): Promise<PlaceSearchResult[]> {
+  if (LOCAL_MODE) return LocalApi.searchPlaces(query, token, focus);
   const params = new URLSearchParams();
   params.set('query', query);
 
@@ -609,6 +558,7 @@ export async function searchPlaces(query: string, token: string, focus?: Coordin
 }
 
 export async function reverseGeocodeLocation(coordinates: Coordinates, token: string) {
+  if (LOCAL_MODE) return LocalApi.reverseGeocodeLocation(coordinates, token);
   try {
     const response = await request<ReverseGeocodeResponse>(
       '/maps/reverse-geocode',
@@ -634,6 +584,7 @@ export async function reverseGeocodeLocation(coordinates: Coordinates, token: st
 }
 
 export async function previewTrip(input: RideRequestInput, token: string) {
+  if (LOCAL_MODE) return LocalApi.previewTrip(input, token);
   const response = await request<TripPreviewResponse>(
     '/maps/trip-preview',
     {
@@ -654,6 +605,7 @@ export async function updateDriverLocation(
   },
   token: string
 ) {
+  if (LOCAL_MODE) return LocalApi.updateDriverLocation(input, token);
   try {
     const response = await request<DriverLocationResponse>(
       '/drivers/me/location',
@@ -679,6 +631,7 @@ export async function updateDriverLocation(
 }
 
 export async function fetchRequestTracking(requestId: string, token: string) {
+  if (LOCAL_MODE) return LocalApi.fetchRequestTracking(requestId, token);
   return request<TrackingPayload>(
     `/requests/${requestId}/tracking`,
     {
@@ -696,6 +649,7 @@ export async function registerPushToken(
   },
   token: string
 ) {
+  if (LOCAL_MODE) return LocalApi.registerPushToken();
   return request<void>(
     '/notifications/push-token',
     {
@@ -707,6 +661,7 @@ export async function registerPushToken(
 }
 
 export async function unregisterPushToken(pushToken: string, token: string) {
+  if (LOCAL_MODE) return LocalApi.unregisterPushToken();
   return request<void>(
     '/notifications/push-token/remove',
     {

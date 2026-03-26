@@ -4,7 +4,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAppContext } from '../context/AppContext';
 import StatePanel from '../components/StatePanel';
 import { theme } from '../constants/theme';
-import AdminPanelScreen from '../screens/AdminPanelScreen';
 import AlertsScreen from '../screens/AlertsScreen';
 import DriverMatchScreen from '../screens/DriverMatchScreen';
 import HomeScreen from '../screens/HomeScreen';
@@ -17,13 +16,10 @@ import RequestDriverScreen from '../screens/RequestDriverScreen';
 import TermsScreen from '../screens/TermsScreen';
 import TripHistoryScreen from '../screens/TripHistoryScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
-import { UserRole } from '../types';
-
 export type RootStackParamList = {
   Welcome: undefined;
-  Login: { role?: UserRole } | undefined;
+  Login: { role?: 'customer' | 'driver' } | undefined;
   Register: { role?: 'customer' | 'driver' } | undefined;
-  AdminPanel: undefined;
   Home: undefined;
   RequestDriver: undefined;
   DriverMatch: { requestId: string };
@@ -43,7 +39,7 @@ function LoadingScreen() {
       <StatePanel
         variant="loading"
         title="Preparing Bedriva workspace"
-        description="Syncing drivers, requests, payments, alerts, and admin logs."
+        description="Syncing drivers, requests, payments, and alerts."
       />
     </View>
   );
@@ -58,19 +54,15 @@ export default function RootNavigator() {
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {session ? (
-        session.role === 'admin' ? (
-          <Stack.Screen name="AdminPanel" component={AdminPanelScreen} />
-        ) : (
-          <>
-            <Stack.Screen name="Home" component={HomeScreen} />
-            <Stack.Screen name="RequestDriver" component={RequestDriverScreen} />
-            <Stack.Screen name="DriverMatch" component={DriverMatchScreen} />
-            <Stack.Screen name="Profile" component={ProfileScreen} />
-            <Stack.Screen name="TripHistory" component={TripHistoryScreen} />
-            <Stack.Screen name="Alerts" component={AlertsScreen} />
-          </>
-        )
+      {session && session.role !== 'admin' ? (
+        <>
+          <Stack.Screen name="Home" component={HomeScreen} />
+          <Stack.Screen name="RequestDriver" component={RequestDriverScreen} />
+          <Stack.Screen name="DriverMatch" component={DriverMatchScreen} />
+          <Stack.Screen name="Profile" component={ProfileScreen} />
+          <Stack.Screen name="TripHistory" component={TripHistoryScreen} />
+          <Stack.Screen name="Alerts" component={AlertsScreen} />
+        </>
       ) : (
         <>
           <Stack.Screen name="Welcome" component={WelcomeScreen} />

@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Image,
   StyleSheet,
   Text,
@@ -8,7 +9,7 @@ import {
 } from 'react-native';
 import { appFonts, theme } from '../constants/theme';
 import { UploadCategory } from '../types';
-import { pickAndUploadImage } from '../services/imageUpload';
+import { pickImage, uploadPickedImage } from '../services/imageUpload';
 import Button from './Button';
 
 type ImageUploadFieldProps = {
@@ -44,38 +45,66 @@ export default function ImageUploadField({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isError, setIsError] = useState(false);
 
+  // Prevent state updates after the component unmounts (e.g. user navigates
+  // away while an upload is still in flight).
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     onUploadingChange?.(uploading);
   }, [onUploadingChange, uploading]);
 
   async function handlePick(source: 'camera' | 'library') {
+    if (!mountedRef.current) return;
+    setFeedback(null);
+    setIsError(false);
+
+    // ── Phase 1: permission check + launch picker ────────────────────────
+    // We deliberately do NOT set uploading=true here — the camera/library UI
+    // is open and the user hasn't picked anything yet. Showing a spinner now
+    // would be confusing and would block the Save button unnecessarily.
+    let asset;
     try {
-      setUploading(true);
-      setFeedback(null);
-      setIsError(false);
+      asset = await pickImage(source, aspect);
+    } catch (error) {
+      // Permission was denied or permanently blocked.  Show a dismissible
+      // dialog so the user can read the Settings guidance before acting.
+      const message =
+        error instanceof Error ? error.message : 'Permission required to access media.';
+      Alert.alert(
+        source === 'camera' ? 'Camera Permission Required' : 'Photo Library Permission Required',
+        message,
+        [{ text: 'OK' }]
+      );
+      return;
+    }
 
-      const uploaded = await pickAndUploadImage({
-        source,
-        category: uploadCategory,
-        aspect,
-      });
+    // User tapped cancel or dismissed the picker without choosing a photo.
+    if (!asset) return;
 
-      if (!uploaded) {
-        setFeedback('Image selection cancelled.');
-        return;
-      }
+    // ── Phase 2: upload the picked asset ────────────────────────────────
+    if (!mountedRef.current) return;
+    setUploading(true);
 
-      onChange(uploaded.imageUrl);
+    try {
+      const result = await uploadPickedImage(asset, uploadCategory);
+      if (!mountedRef.current) return;
+      onChange(result.imageUrl);
       setFeedback(
-        uploaded.storage === 'cloud'
+        result.storage === 'cloud'
           ? 'Image uploaded to secure cloud storage.'
           : 'Image saved locally on this device because cloud upload is unavailable right now.'
       );
     } catch (error) {
+      if (!mountedRef.current) return;
       setIsError(true);
       setFeedback(error instanceof Error ? error.message : 'Image upload failed.');
     } finally {
-      setUploading(false);
+      if (mountedRef.current) setUploading(false);
     }
   }
 
