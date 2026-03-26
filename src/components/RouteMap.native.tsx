@@ -21,6 +21,11 @@ type RouteMapProps = {
 // runtime and skip the native map entirely, showing a route-summary card instead.
 const isExpoGo = Constants.executionEnvironment === 'storeClient';
 
+// In LOCAL_MODE (stakeholder APK) there is no Google Maps API key embedded in
+// the build, so MapView throws java.lang.IllegalStateException: API key not found
+// and crashes the entire app.  Skip native map and show the route-summary fallback.
+const isLocalMode = process.env.EXPO_PUBLIC_LOCAL_MODE === 'true';
+
 // ── Expo Go fallback ──────────────────────────────────────────────────────────
 function RouteFallback({
   pickup,
@@ -100,8 +105,8 @@ export default function RouteMap({
   movingLabel = 'Driver',
   height = 280,
 }: RouteMapProps) {
-  // ── Expo Go path: native map not available ─────────────────────────────────
-  if (isExpoGo) {
+  // ── Expo Go / LOCAL_MODE path: native map not available ────────────────────
+  if (isExpoGo || isLocalMode) {
     return (
       <RouteFallback
         pickup={pickup}

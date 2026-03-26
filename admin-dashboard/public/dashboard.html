@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bedriva Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .tab-btn { transition: all 0.15s ease; }
+    .tab-content-area { min-height: calc(100vh - 130px); }
+    .card { background: white; border-radius: 0.75rem; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; }
+    textarea:focus, input:focus { outline: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-blue-700 rounded-lg flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10l2 1h6l2-1z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 8h5l3 5v3h-2" />
+          </svg>
+        </div>
+        <span class="font-bold text-gray-900 text-lg tracking-tight">Bedriva <span class="text-blue-700">Admin</span></span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="admin-name" class="text-sm text-gray-600 font-medium hidden sm:block"></span>
+        <span id="last-refresh" class="text-xs text-gray-400 hidden md:block"></span>
+        <button onclick="loadData()" title="Refresh" class="p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors">
+          <svg id="refresh-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+        <button onclick="doLogout()" class="flex items-center gap-1.5 text-sm text-gray-600 hover:text-red-600 px-3 py-2 rounded-lg hover:bg-red-50 transition-colors font-medium">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <div class="bg-white border-b border-gray-200 sticky top-16 z-20">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6">
+      <nav class="flex gap-0 overflow-x-auto" id="tabs-nav">
+        <button class="tab-btn border-b-2 border-blue-700 text-blue-700 text-sm font-medium px-4 py-3.5 whitespace-nowrap" data-tab="overview" onclick="showTab('overview')">Overview</button>
+        <button class="tab-btn border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm font-medium px-4 py-3.5 whitespace-nowrap" data-tab="drivers" onclick="showTab('drivers')">Drivers <span id="badge-drivers" class="ml-1"></span></button>
+        <button class="tab-btn border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm font-medium px-4 py-3.5 whitespace-nowrap" data-tab="trips" onclick="showTab('trips')">Trips</button>
+        <button class="tab-btn border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm font-medium px-4 py-3.5 whitespace-nowrap" data-tab="users" onclick="showTab('users')">Users</button>
+        <button class="tab-btn border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm font-medium px-4 py-3.5 whitespace-nowrap" data-tab="support" onclick="showTab('support')">Support <span id="badge-support" class="ml-1"></span></button>
+        <button class="tab-btn border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm font-medium px-4 py-3.5 whitespace-nowrap" data-tab="payments" onclick="showTab('payments')">Payments</button>
+        <button class="tab-btn border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm font-medium px-4 py-3.5 whitespace-nowrap" data-tab="alerts" onclick="showTab('alerts')">Alerts</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <main class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 tab-content-area">
+    <div id="tab-content">
+      <div class="flex items-center justify-center py-32">
+        <div class="flex flex-col items-center gap-3 text-gray-400">
+          <svg class="w-8 h-8 spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          <span class="text-sm">Loading dashboard...</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" style="display:none" class="fixed bottom-6 right-6 px-5 py-3 rounded-lg text-white text-sm font-medium shadow-lg z-50 max-w-xs"></div>
+
+  <script>
+    // ── State ─────────────────────────────────────────────────────
+    let authToken = sessionStorage.getItem('bedriva_admin_token');
+    let state = null;
+    let currentTab = 'overview';
+    let driverFilter = 'pending';
+    let tripFilter = 'active';
+    let userSubTab = 'customers';
+    let paymentSubTab = 'payments';
+    let supportFilter = 'open';
+    let isRefreshing = false;
+
+    // ── Boot ──────────────────────────────────────────────────────
+    window.addEventListener('load', async () => {
+      if (!authToken) { window.location.href = '/login.html'; return; }
+      await loadData();
+      setInterval(loadData, 30000);
+    });
+
+    // ── API helper ────────────────────────────────────────────────
+    async function api(path, method = 'GET', body = null) {
+      const opts = {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authToken}`
+        }
+      };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      if (res.status === 401) { doLogout(); return null; }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || data.message || `Error ${res.status}`);
+      return data;
+    }
+
+    // ── Data loading ──────────────────────────────────────────────
+    async function loadData() {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      const icon = document.getElementById('refresh-icon');
+      if (icon) icon.classList.add('spin');
+      try {
+        state = await api('/api/bootstrap');
+        if (!state) return;
+        renderCurrentTab();
+        updateAdminName();
+        updateTabBadges();
+        updateLastRefreshTime();
+      } catch (err) {
+        showToast('error', 'Failed to load data: ' + err.message);
+      } finally {
+        isRefreshing = false;
+        if (icon) icon.classList.remove('spin');
+      }
+    }
+
+    function updateAdminName() {
+      const el = document.getElementById('admin-name');
+      if (el && state && state.currentAdmin) {
+        el.textContent = state.currentAdmin.fullName || 'Admin';
+      }
+    }
+
+    function updateTabBadges() {
+      if (!state) return;
+      const pendingDrivers = (state.drivers || []).filter(d => d.verificationStatus !== 'verified').length;
+      const openSupport = (state.supportReports || []).filter(r => r.status !== 'resolved').length;
+      const dBadge = document.getElementById('badge-drivers');
+      const sBadge = document.getElementById('badge-support');
+      if (dBadge) dBadge.innerHTML = pendingDrivers > 0 ? `<span class="badge bg-amber-100 text-amber-700">${pendingDrivers}</span>` : '';
+      if (sBadge) sBadge.innerHTML = openSupport > 0 ? `<span class="badge bg-red-100 text-red-700">${openSupport}</span>` : '';
+    }
+
+    function updateLastRefreshTime() {
+      const el = document.getElementById('last-refresh');
+      if (el) el.textContent = 'Updated ' + fmtRelative(new Date());
+    }
+
+    // ── Tab switching ─────────────────────────────────────────────
+    function showTab(name) {
+      currentTab = name;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === name;
+        btn.classList.toggle('border-blue-700', isActive);
+        btn.classList.toggle('text-blue-700', isActive);
+        btn.classList.toggle('border-transparent', !isActive);
+        btn.classList.toggle('text-gray-500', !isActive);
+      });
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      const content = document.getElementById('tab-content');
+      if (!state) {
+        content.innerHTML = '<div class="text-center py-20 text-gray-400 text-sm">Loading...</div>';
+        return;
+      }
+      switch (currentTab) {
+        case 'overview':  content.innerHTML = renderOverview(); break;
+        case 'drivers':   content.innerHTML = renderDrivers(); break;
+        case 'trips':     content.innerHTML = renderTrips(); break;
+        case 'users':     content.innerHTML = renderUsers(); break;
+        case 'support':   content.innerHTML = renderSupport(); break;
+        case 'payments':  content.innerHTML = renderPayments(); break;
+        case 'alerts':    content.innerHTML = renderAlerts(); break;
+        default:          content.innerHTML = renderOverview();
+      }
+      attachActionListeners();
+    }
+
+    // ── Helper functions ──────────────────────────────────────────
+    function fmtKes(n) {
+      const num = Number(n || 0);
+      return 'KES ' + num.toLocaleString('en-KE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    function fmtDate(d) {
+      if (!d) return '—';
+      try {
+        return new Date(d).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' });
+      } catch { return '—'; }
+    }
+
+    function fmtRelative(d) {
+      if (!d) return '—';
+      const now = new Date();
+      const date = new Date(d);
+      const diffMs = now - date;
+      const diffSec = Math.floor(diffMs / 1000);
+      const diffMin = Math.floor(diffSec / 60);
+      const diffHr = Math.floor(diffMin / 60);
+      const diffDay = Math.floor(diffHr / 24);
+      if (diffSec < 60) return 'just now';
+      if (diffMin < 60) return `${diffMin}m ago`;
+      if (diffHr < 24) return `${diffHr}h ago`;
+      if (diffDay < 30) return `${diffDay}d ago`;
+      return fmtDate(d);
+    }
+
+    function initials(name) {
+      return (name || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    }
+
+    function truncate(s, n) {
+      if (!s) return '—';
+      return s.length > n ? s.slice(0, n) + '…' : s;
+    }
+
+    function statusBadge(status) {
+      const s = (status || '').toLowerCase();
+      const map = {
+        'pending':        'bg-amber-50 text-amber-700 border border-amber-200',
+        'accepted':       'bg-blue-50 text-blue-700 border border-blue-200',
+        'arrived':        'bg-indigo-50 text-indigo-700 border border-indigo-200',
+        'inprogress':     'bg-purple-50 text-purple-700 border border-purple-200',
+        'completed':      'bg-green-50 text-green-700 border border-green-200',
+        'cancelled':      'bg-red-50 text-red-700 border border-red-200',
+        'failed':         'bg-red-50 text-red-700 border border-red-200',
+        'processing':     'bg-blue-50 text-blue-700 border border-blue-200',
+        'paid':           'bg-green-50 text-green-700 border border-green-200',
+        'confirmed':      'bg-green-50 text-green-700 border border-green-200',
+        'open':           'bg-blue-50 text-blue-700 border border-blue-200',
+        'inreview':       'bg-amber-50 text-amber-700 border border-amber-200',
+        'resolved':       'bg-gray-100 text-gray-600 border border-gray-200',
+        'sent':           'bg-green-50 text-green-700 border border-green-200',
+        'partial':        'bg-amber-50 text-amber-700 border border-amber-200',
+        'queued':         'bg-blue-50 text-blue-700 border border-blue-200',
+        'skipped':        'bg-gray-100 text-gray-500 border border-gray-200',
+      };
+      const cls = map[s.replace(/\s+/g, '')] || 'bg-gray-100 text-gray-600 border border-gray-200';
+      return `<span class="badge ${cls}">${status || '—'}</span>`;
+    }
+
+    function verificationBadge(status) {
+      const map = {
+        'verified':           'bg-green-50 text-green-700 border border-green-200',
+        'pendingReview':      'bg-amber-50 text-amber-700 border border-amber-200',
+        'documentsRequired':  'bg-orange-50 text-orange-700 border border-orange-200',
+        'rejected':           'bg-red-50 text-red-700 border border-red-200',
+      };
+      const label = {
+        'verified':           'Verified',
+        'pendingReview':      'Pending Review',
+        'documentsRequired':  'Docs Required',
+        'rejected':           'Rejected',
+      };
+      const cls = map[status] || 'bg-gray-100 text-gray-600 border border-gray-200';
+      return `<span class="badge ${cls}">${label[status] || status || '—'}</span>`;
+    }
+
+    function severityBadge(severity) {
+      const map = {
+        'critical': 'bg-red-100 text-red-700 border border-red-200',
+        'urgent':   'bg-amber-100 text-amber-700 border border-amber-200',
+        'standard': 'bg-gray-100 text-gray-600 border border-gray-200',
+        'low':      'bg-gray-100 text-gray-500 border border-gray-200',
+      };
+      const cls = map[(severity || '').toLowerCase()] || 'bg-gray-100 text-gray-600 border border-gray-200';
+      return `<span class="badge ${cls}">${severity || '—'}</span>`;
+    }
+
+    function starsHtml(rating, count) {
+      const r = Math.round(Number(rating || 0) * 2) / 2;
+      let stars = '';
+      for (let i = 1; i <= 5; i++) {
+        if (i <= r) stars += '<span class="text-amber-400">★</span>';
+        else if (i - 0.5 === r) stars += '<span class="text-amber-400">½</span>';
+        else stars += '<span class="text-gray-300">★</span>';
+      }
+      return `<span class="text-sm">${stars}</span> <span class="text-xs text-gray-500">${rating ? Number(rating).toFixed(1) : '—'} (${count || 0})</span>`;
+    }
+
+    function isActiveTrip(req) {
+      const s = (req.status || '').toLowerCase();
+      return ['pending', 'accepted', 'arrived', 'inprogress'].includes(s);
+    }
+
+    function lookupName(arr, id, field) {
+      if (!arr || !id) return '—';
+      const item = arr.find(x => x.id === id || x.userId === id);
+      if (!item) return '—';
+      return item[field] || item.fullName || item.name || '—';
+    }
+
+    function customerName(req) {
+      if (!req) return '—';
+      if (req.customerName) return req.customerName;
+      const c = (state.customers || []).find(x => x.id === req.customerId || x.userId === req.customerId);
+      return c ? (c.fullName || c.name || '—') : '—';
+    }
+
+    function driverName(req) {
+      if (!req) return 'Unassigned';
+      if (!req.driverId) return 'Unassigned';
+      const d = (state.drivers || []).find(x => x.id === req.driverId || x.userId === req.driverId);
+      return d ? (d.fullName || d.name || '—') : req.driverName || 'Unassigned';
+    }
+
+    function filterBtn(label, value, current, onclick) {
+      const active = value === current;
+      return `<button onclick="${onclick}('${value}')" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${active ? 'bg-blue-700 text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:border-blue-300 hover:text-blue-700'}">${label}</button>`;
+    }
+
+    function subTabBtn(label, value, current, onclick) {
+      const active = value === current;
+      return `<button onclick="${onclick}('${value}')" class="px-4 py-2 text-sm font-medium rounded-lg transition-colors ${active ? 'bg-blue-700 text-white' : 'text-gray-600 hover:text-gray-900'}">${label}</button>`;
+    }
+
+    function emptyState(msg) {
+      return `<div class="py-16 text-center text-gray-400">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <p class="text-sm">${msg}</p>
+      </div>`;
+    }
+
+    function metricCard(title, value, sub, color) {
+      const colorMap = {
+        blue:   'bg-blue-50 text-blue-700',
+        green:  'bg-green-50 text-green-700',
+        amber:  'bg-amber-50 text-amber-700',
+        red:    'bg-red-50 text-red-700',
+        purple: 'bg-purple-50 text-purple-700',
+        gray:   'bg-gray-100 text-gray-600',
+      };
+      const cls = colorMap[color] || colorMap.gray;
+      return `<div class="card p-5">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">${title}</p>
+        <p class="text-2xl font-bold text-gray-900 mb-1">${value}</p>
+        ${sub ? `<p class="text-xs ${cls.split(' ')[1]} font-medium">${sub}</p>` : ''}
+      </div>`;
+    }
+
+    // ── Overview ──────────────────────────────────────────────────
+    function renderOverview() {
+      const customers = state.customers || [];
+      const drivers = state.drivers || [];
+      const requests = state.requests || [];
+      const payments = state.payments || [];
+      const payouts = state.payouts || [];
+      const supportReports = state.supportReports || [];
+
+      const verifiedDrivers = drivers.filter(d => d.verificationStatus === 'verified').length;
+      const pendingApprovals = drivers.filter(d => d.verificationStatus !== 'verified').length;
+      const activeTrips = requests.filter(isActiveTrip).length;
+      const completedTrips = requests.filter(r => (r.status || '').toLowerCase() === 'completed').length;
+      const cancelledTrips = requests.filter(r => (r.status || '').toLowerCase() === 'cancelled').length;
+      const totalRevenue = requests
+        .filter(r => (r.status || '').toLowerCase() === 'completed')
+        .reduce((sum, r) => sum + Number(r.quotedAmountKes || r.amount || 0), 0);
+      const unsettledPayouts = payouts.filter(p => ['pending', 'processing'].includes((p.status || '').toLowerCase())).length;
+      const openSupport = supportReports.filter(r => r.status !== 'resolved').length;
+
+      const recentRequests = [...requests]
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+        .slice(0, 5);
+
+      return `
+        <div class="space-y-6">
+          <!-- Metric cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
+            ${metricCard('Customers', customers.length, null, 'blue')}
+            ${metricCard('Drivers', drivers.length, verifiedDrivers + ' verified', 'blue')}
+            ${metricCard('Pending Approvals', pendingApprovals, pendingApprovals > 0 ? 'Need review' : 'All clear', pendingApprovals > 0 ? 'amber' : 'green')}
+            ${metricCard('Active Trips', activeTrips, null, 'purple')}
+            ${metricCard('Completed', completedTrips, null, 'green')}
+            ${metricCard('Revenue', fmtKes(totalRevenue), 'from completed trips', 'green')}
+            ${metricCard('Unsettled Payouts', unsettledPayouts, null, unsettledPayouts > 0 ? 'amber' : 'green')}
+            ${metricCard('Open Support', openSupport, null, openSupport > 0 ? 'red' : 'green')}
+          </div>
+
+          <!-- Quick links -->
+          <div class="flex gap-3">
+            <button onclick="driverFilter='pending';showTab('drivers')" class="px-4 py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-sm font-medium hover:bg-amber-100 transition-colors">
+              Review Pending Drivers (${pendingApprovals}) →
+            </button>
+            <button onclick="supportFilter='open';showTab('support')" class="px-4 py-2 bg-red-50 text-red-700 border border-red-200 rounded-lg text-sm font-medium hover:bg-red-100 transition-colors">
+              View Open Support (${openSupport}) →
+            </button>
+          </div>
+
+          <!-- Recent activity + stats side by side -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Recent Activity -->
+            <div class="lg:col-span-2 card overflow-hidden">
+              <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="font-semibold text-gray-900">Recent Activity</h3>
+                <button onclick="showTab('trips')" class="text-xs text-blue-700 hover:underline font-medium">View all →</button>
+              </div>
+              ${recentRequests.length === 0 ? emptyState('No recent trips') : `
+              <div class="divide-y divide-gray-50">
+                ${recentRequests.map(req => `
+                  <div class="px-6 py-3.5 flex items-center gap-4 hover:bg-gray-50 transition-colors">
+                    <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                      <span class="text-xs font-bold text-blue-700">${initials(customerName(req))}</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-2 mb-0.5">
+                        <span class="text-sm font-medium text-gray-900 truncate">${customerName(req)}</span>
+                        <span class="text-gray-300">→</span>
+                        <span class="text-sm text-gray-600 truncate">${driverName(req)}</span>
+                      </div>
+                      <p class="text-xs text-gray-400">${truncate(req.pickupAddress || req.pickup || '', 40)} → ${truncate(req.destinationAddress || req.destination || '', 40)}</p>
+                    </div>
+                    <div class="flex flex-col items-end gap-1 flex-shrink-0">
+                      ${statusBadge(req.status)}
+                      <span class="text-xs text-gray-400">${fmtRelative(req.createdAt)}</span>
+                    </div>
+                    <div class="text-sm font-semibold text-gray-900 flex-shrink-0 w-24 text-right">
+                      ${req.quotedAmountKes || req.amount ? fmtKes(req.quotedAmountKes || req.amount) : '—'}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>`}
+            </div>
+
+            <!-- Stats breakdown -->
+            <div class="space-y-4">
+              <div class="card p-5">
+                <h4 class="font-semibold text-gray-900 mb-4 text-sm">Trip Breakdown</h4>
+                <div class="space-y-3">
+                  ${tripBreakdownBar('Active', activeTrips, requests.length, '#3B82F6')}
+                  ${tripBreakdownBar('Completed', completedTrips, requests.length, '#22C55E')}
+                  ${tripBreakdownBar('Cancelled', cancelledTrips, requests.length, '#EF4444')}
+                </div>
+              </div>
+              <div class="card p-5">
+                <h4 class="font-semibold text-gray-900 mb-4 text-sm">Driver Status</h4>
+                <div class="space-y-3">
+                  ${tripBreakdownBar('Verified', verifiedDrivers, drivers.length, '#22C55E')}
+                  ${tripBreakdownBar('Pending', drivers.filter(d => d.verificationStatus === 'pendingReview').length, drivers.length, '#F59E0B')}
+                  ${tripBreakdownBar('Docs Needed', drivers.filter(d => d.verificationStatus === 'documentsRequired').length, drivers.length, '#F97316')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function tripBreakdownBar(label, count, total, color) {
+      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+      return `<div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-gray-600 font-medium">${label}</span>
+          <span class="text-gray-900 font-semibold">${count} <span class="text-gray-400 font-normal">(${pct}%)</span></span>
+        </div>
+        <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div class="h-full rounded-full transition-all" style="width:${pct}%;background:${color}"></div>
+        </div>
+      </div>`;
+    }
+
+    // ── Drivers ───────────────────────────────────────────────────
+    function renderDrivers() {
+      const drivers = state.drivers || [];
+      const filtered = driverFilter === 'all' ? drivers :
+        driverFilter === 'pending' ? drivers.filter(d => d.verificationStatus === 'pendingReview') :
+        driverFilter === 'documentsRequired' ? drivers.filter(d => d.verificationStatus === 'documentsRequired') :
+        driverFilter === 'verified' ? drivers.filter(d => d.verificationStatus === 'verified') :
+        drivers;
+
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <h2 class="text-lg font-semibold text-gray-900">Drivers <span class="text-gray-400 font-normal text-base">(${filtered.length})</span></h2>
+            <div class="flex gap-2 flex-wrap">
+              ${filterBtn('All', 'all', driverFilter, 'setDriverFilter')}
+              ${filterBtn('Pending Review', 'pending', driverFilter, 'setDriverFilter')}
+              ${filterBtn('Docs Required', 'documentsRequired', driverFilter, 'setDriverFilter')}
+              ${filterBtn('Verified', 'verified', driverFilter, 'setDriverFilter')}
+            </div>
+          </div>
+
+          ${filtered.length === 0 ? `<div class="card">${emptyState('No drivers in this category')}</div>` : `
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            ${filtered.map(driver => renderDriverCard(driver)).join('')}
+          </div>`}
+        </div>
+      `;
+    }
+
+    function setDriverFilter(val) { driverFilter = val; renderCurrentTab(); }
+
+    function renderDriverCard(driver) {
+      const id = driver.id || driver.userId || '';
+      const isVerified = driver.verificationStatus === 'verified';
+      const reviews = (state.reviews || []).filter(r => r.driverId === id || r.revieweeId === id);
+      const avgRating = reviews.length > 0 ? (reviews.reduce((s, r) => s + Number(r.rating || 0), 0) / reviews.length).toFixed(1) : null;
+
+      return `
+        <div class="card p-5">
+          <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+              <span class="text-sm font-bold text-blue-700">${initials(driver.fullName || driver.name)}</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-1 flex-wrap">
+                <h3 class="font-semibold text-gray-900">${driver.fullName || driver.name || '—'}</h3>
+                ${verificationBadge(driver.verificationStatus)}
+              </div>
+              <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-500 mt-2">
+                <span>📱 ${driver.phone || '—'}</span>
+                <span>✉ ${truncate(driver.email || '—', 28)}</span>
+                <span>📍 ${driver.location || driver.currentLocation || '—'}</span>
+                <span>🚗 ${driver.licenseNumber || driver.license || '—'}</span>
+                <span>💰 KES ${driver.feePerKm || driver.baseFare || '—'}/km</span>
+                <span>⏱ ${driver.experienceYears || '—'} yrs exp</span>
+              </div>
+              <div class="mt-2">${starsHtml(avgRating, reviews.length)}</div>
+            </div>
+          </div>
+
+          ${!isVerified ? `
+          <div class="mt-4 pt-4 border-t border-gray-100">
+            <label class="text-xs font-medium text-gray-600 mb-1.5 block">Admin Note (optional)</label>
+            <textarea
+              id="note-${id}"
+              rows="2"
+              placeholder="Add a note for this driver..."
+              class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 text-gray-700 resize-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 transition-colors"
+            ></textarea>
+            <div class="flex gap-2 mt-2 flex-wrap">
+              <button class="action-btn px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-1"
+                data-action="approveDriver" data-driver-id="${id}">
+                ✓ Approve
+              </button>
+              <button class="action-btn px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-1"
+                data-action="requestDocuments" data-driver-id="${id}">
+                📄 Need Docs
+              </button>
+              <button class="action-btn px-3 py-1.5 bg-gray-400 hover:bg-gray-500 text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-1"
+                data-action="keepInReview" data-driver-id="${id}">
+                👁 Keep In Review
+              </button>
+            </div>
+          </div>
+          ` : `
+          <div class="mt-3 pt-3 border-t border-gray-100 flex items-center gap-2 text-xs text-green-700">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Verified driver · ${fmtDate(driver.verifiedAt || driver.updatedAt)}
+          </div>
+          `}
+        </div>
+      `;
+    }
+
+    // ── Trips ──────────────────────────────────────────────────────
+    function renderTrips() {
+      const requests = state.requests || [];
+      const filtered = tripFilter === 'active' ? requests.filter(isActiveTrip) :
+        tripFilter === 'completed' ? requests.filter(r => (r.status || '').toLowerCase() === 'completed') :
+        tripFilter === 'cancelled' ? requests.filter(r => (r.status || '').toLowerCase() === 'cancelled') :
+        requests;
+
+      const sorted = [...filtered].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 50);
+
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <h2 class="text-lg font-semibold text-gray-900">Trips <span class="text-gray-400 font-normal text-base">(${filtered.length})</span></h2>
+            <div class="flex gap-2 flex-wrap">
+              ${filterBtn('Active', 'active', tripFilter, 'setTripFilter')}
+              ${filterBtn('Completed', 'completed', tripFilter, 'setTripFilter')}
+              ${filterBtn('Cancelled', 'cancelled', tripFilter, 'setTripFilter')}
+              ${filterBtn('All', 'all', tripFilter, 'setTripFilter')}
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            ${sorted.length === 0 ? emptyState('No trips found') : `
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-gray-100 bg-gray-50">
+                    <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">#</th>
+                    <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Customer</th>
+                    <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Driver</th>
+                    <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider min-w-52">Route</th>
+                    <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Dist</th>
+                    <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Amount</th>
+                    <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Method</th>
+                    <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                    <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Time</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50">
+                  ${sorted.map((req, i) => `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                      <td class="py-3 px-4 text-gray-400 font-mono text-xs">${i + 1}</td>
+                      <td class="py-3 px-4">
+                        <div class="flex items-center gap-2">
+                          <div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                            <span class="text-xs font-bold text-blue-700">${initials(customerName(req))}</span>
+                          </div>
+                          <span class="font-medium text-gray-900 text-xs">${truncate(customerName(req), 20)}</span>
+                        </div>
+                      </td>
+                      <td class="py-3 px-4 text-gray-700 text-xs">${truncate(driverName(req), 20)}</td>
+                      <td class="py-3 px-4">
+                        <div class="text-xs">
+                          <p class="text-gray-700 font-medium">${truncate(req.pickupAddress || req.pickup || '—', 30)}</p>
+                          <p class="text-gray-400">→ ${truncate(req.destinationAddress || req.destination || '—', 30)}</p>
+                        </div>
+                      </td>
+                      <td class="py-3 px-4 text-gray-600 text-xs">${req.distanceKm ? Number(req.distanceKm).toFixed(1) + ' km' : '—'}</td>
+                      <td class="py-3 px-4 text-gray-900 font-semibold text-xs">${req.quotedAmountKes || req.amount ? fmtKes(req.quotedAmountKes || req.amount) : '—'}</td>
+                      <td class="py-3 px-4 text-gray-600 text-xs capitalize">${req.paymentMethod || '—'}</td>
+                      <td class="py-3 px-4">${statusBadge(req.status)}</td>
+                      <td class="py-3 px-4 text-gray-400 text-xs">${fmtRelative(req.createdAt)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${filtered.length > 50 ? `<div class="px-6 py-3 border-t border-gray-100 text-xs text-gray-400">Showing 50 of ${filtered.length} trips</div>` : ''}
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function setTripFilter(val) { tripFilter = val; renderCurrentTab(); }
+
+    // ── Users ─────────────────────────────────────────────────────
+    function renderUsers() {
+      const customers = state.customers || [];
+      const drivers = state.drivers || [];
+
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <h2 class="text-lg font-semibold text-gray-900">Users</h2>
+            <div class="flex gap-1 bg-gray-100 rounded-lg p-1">
+              ${subTabBtn('Customers (' + customers.length + ')', 'customers', userSubTab, 'setUserSubTab')}
+              ${subTabBtn('Drivers (' + drivers.length + ')', 'drivers', userSubTab, 'setUserSubTab')}
+            </div>
+          </div>
+
+          ${userSubTab === 'customers' ? renderCustomersTable(customers) : renderDriversTable(drivers)}
+        </div>
+      `;
+    }
+
+    function setUserSubTab(val) { userSubTab = val; renderCurrentTab(); }
+
+    function renderCustomersTable(customers) {
+      if (customers.length === 0) return `<div class="card">${emptyState('No customers found')}</div>`;
+      return `
+        <div class="card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-gray-100 bg-gray-50">
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Name</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Phone</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Email</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Vehicle Plate</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Emergency Contact</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Joined</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-50">
+                ${customers.map(c => `
+                  <tr class="hover:bg-gray-50 transition-colors">
+                    <td class="py-3 px-4">
+                      <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                          <span class="text-xs font-bold text-blue-700">${initials(c.fullName || c.name)}</span>
+                        </div>
+                        <span class="font-medium text-gray-900">${c.fullName || c.name || '—'}</span>
+                      </div>
+                    </td>
+                    <td class="py-3 px-4 text-gray-600">${c.phone || '—'}</td>
+                    <td class="py-3 px-4 text-gray-600 text-xs">${c.email || '—'}</td>
+                    <td class="py-3 px-4 text-gray-600">${c.vehiclePlate || c.plate || '—'}</td>
+                    <td class="py-3 px-4 text-gray-600 text-xs">${c.emergencyContact || c.emergency || '—'}</td>
+                    <td class="py-3 px-4 text-gray-400 text-xs">${fmtDate(c.createdAt)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDriversTable(drivers) {
+      if (drivers.length === 0) return `<div class="card">${emptyState('No drivers found')}</div>`;
+      return `
+        <div class="card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-gray-100 bg-gray-50">
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Name</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Phone</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Email</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">License</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Location</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Fee/km</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Rating</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Joined</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-50">
+                ${drivers.map(d => {
+                  const driverId = d.id || d.userId || '';
+                  const reviews = (state.reviews || []).filter(r => r.driverId === driverId || r.revieweeId === driverId);
+                  const avgRating = reviews.length > 0 ? (reviews.reduce((s, r) => s + Number(r.rating || 0), 0) / reviews.length).toFixed(1) : null;
+                  return `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                      <td class="py-3 px-4">
+                        <div class="flex items-center gap-2">
+                          <div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                            <span class="text-xs font-bold text-blue-700">${initials(d.fullName || d.name)}</span>
+                          </div>
+                          <span class="font-medium text-gray-900">${d.fullName || d.name || '—'}</span>
+                        </div>
+                      </td>
+                      <td class="py-3 px-4 text-gray-600">${d.phone || '—'}</td>
+                      <td class="py-3 px-4 text-gray-600 text-xs">${d.email || '—'}</td>
+                      <td class="py-3 px-4 text-gray-600 font-mono text-xs">${d.licenseNumber || d.license || '—'}</td>
+                      <td class="py-3 px-4 text-gray-600 text-xs">${d.location || d.currentLocation || '—'}</td>
+                      <td class="py-3 px-4">${verificationBadge(d.verificationStatus)}</td>
+                      <td class="py-3 px-4 text-gray-600">${d.feePerKm ? 'KES ' + d.feePerKm : '—'}</td>
+                      <td class="py-3 px-4 text-xs">${avgRating ? `<span class="text-amber-500">★</span> ${avgRating}` : '—'}</td>
+                      <td class="py-3 px-4 text-gray-400 text-xs">${fmtDate(d.createdAt)}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // ── Support ───────────────────────────────────────────────────
+    function renderSupport() {
+      const reports = state.supportReports || [];
+      const filtered = supportFilter === 'all' ? reports :
+        supportFilter === 'open' ? reports.filter(r => r.status === 'open') :
+        supportFilter === 'inReview' ? reports.filter(r => r.status === 'inReview') :
+        supportFilter === 'resolved' ? reports.filter(r => r.status === 'resolved') :
+        reports;
+
+      const sorted = [...filtered].sort((a, b) => {
+        const sev = { critical: 0, urgent: 1, standard: 2, low: 3 };
+        const sa = sev[(a.severity || '').toLowerCase()] ?? 9;
+        const sb = sev[(b.severity || '').toLowerCase()] ?? 9;
+        if (sa !== sb) return sa - sb;
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      });
+
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <h2 class="text-lg font-semibold text-gray-900">Support Reports <span class="text-gray-400 font-normal text-base">(${filtered.length})</span></h2>
+            <div class="flex gap-2 flex-wrap">
+              ${filterBtn('Open', 'open', supportFilter, 'setSupportFilter')}
+              ${filterBtn('In Review', 'inReview', supportFilter, 'setSupportFilter')}
+              ${filterBtn('Resolved', 'resolved', supportFilter, 'setSupportFilter')}
+              ${filterBtn('All', 'all', supportFilter, 'setSupportFilter')}
+            </div>
+          </div>
+
+          ${sorted.length === 0 ? `<div class="card">${emptyState('No support reports in this category')}</div>` : `
+          <div class="space-y-3">
+            ${sorted.map(report => renderSupportCard(report)).join('')}
+          </div>`}
+        </div>
+      `;
+    }
+
+    function setSupportFilter(val) { supportFilter = val; renderCurrentTab(); }
+
+    function renderSupportCard(report) {
+      const id = report.id || '';
+      const reporterName = report.reporterName || (report.reporter && report.reporter.name) || '—';
+      const reporterRole = report.reporterRole || (report.reporter && report.reporter.role) || '—';
+
+      return `
+        <div class="card p-5">
+          <div class="flex items-start justify-between gap-4 flex-wrap">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-1 flex-wrap">
+                <h3 class="font-semibold text-gray-900">${report.subject || '(No subject)'}</h3>
+                ${severityBadge(report.severity)}
+                ${statusBadge(report.status)}
+              </div>
+              <div class="flex items-center gap-3 text-xs text-gray-500 mb-2 flex-wrap">
+                <span class="capitalize">📁 ${report.category || 'General'}</span>
+                <span>👤 ${reporterRole} — ${reporterName}</span>
+                <span>🕐 ${fmtRelative(report.createdAt)}</span>
+              </div>
+              <p class="text-sm text-gray-600 leading-relaxed">${truncate(report.description || report.body || '—', 200)}</p>
+            </div>
+            <div class="flex gap-2 flex-shrink-0 flex-wrap">
+              <button class="action-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-colors border ${report.status === 'open' ? 'bg-blue-700 text-white border-blue-700' : 'bg-white text-blue-700 border-blue-200 hover:bg-blue-50'}"
+                data-action="updateSupport" data-report-id="${id}" data-status="open">Open</button>
+              <button class="action-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-colors border ${report.status === 'inReview' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-amber-600 border-amber-200 hover:bg-amber-50'}"
+                data-action="updateSupport" data-report-id="${id}" data-status="inReview">In Review</button>
+              <button class="action-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-colors border ${report.status === 'resolved' ? 'bg-green-600 text-white border-green-600' : 'bg-white text-green-700 border-green-200 hover:bg-green-50'}"
+                data-action="updateSupport" data-report-id="${id}" data-status="resolved">Resolve</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ── Payments ──────────────────────────────────────────────────
+    function renderPayments() {
+      const payments = state.payments || [];
+      const payouts = state.payouts || [];
+
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <h2 class="text-lg font-semibold text-gray-900">Payments & Payouts</h2>
+            <div class="flex gap-1 bg-gray-100 rounded-lg p-1">
+              ${subTabBtn('Payments (' + payments.length + ')', 'payments', paymentSubTab, 'setPaymentSubTab')}
+              ${subTabBtn('Payouts (' + payouts.length + ')', 'payouts', paymentSubTab, 'setPaymentSubTab')}
+            </div>
+          </div>
+
+          ${paymentSubTab === 'payments' ? renderPaymentsTable(payments) : renderPayoutsCards(payouts)}
+        </div>
+      `;
+    }
+
+    function setPaymentSubTab(val) { paymentSubTab = val; renderCurrentTab(); }
+
+    function renderPaymentsTable(payments) {
+      const sorted = [...payments].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      if (sorted.length === 0) return `<div class="card">${emptyState('No payments found')}</div>`;
+      return `
+        <div class="card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-gray-100 bg-gray-50">
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">ID</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Method</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Provider</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Amount</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Confirmed At</th>
+                  <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Request ID</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-50">
+                ${sorted.map(p => `
+                  <tr class="hover:bg-gray-50 transition-colors">
+                    <td class="py-3 px-4 font-mono text-xs text-gray-400">${(p.id || '').slice(0, 8)}</td>
+                    <td class="py-3 px-4 text-gray-700 capitalize">${p.method || p.paymentMethod || '—'}</td>
+                    <td class="py-3 px-4 text-gray-600 text-xs">${p.provider || '—'}</td>
+                    <td class="py-3 px-4 font-semibold text-gray-900">${fmtKes(p.amount || p.amountKes)}</td>
+                    <td class="py-3 px-4">${statusBadge(p.status)}</td>
+                    <td class="py-3 px-4 text-gray-400 text-xs">${fmtDate(p.confirmedAt || p.createdAt)}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-blue-600">${p.requestId ? (p.requestId).slice(0, 10) : '—'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPayoutsCards(payouts) {
+      const sorted = [...payouts].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      if (sorted.length === 0) return `<div class="card">${emptyState('No payouts found')}</div>`;
+      return `
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          ${sorted.map(payout => renderPayoutCard(payout)).join('')}
+        </div>
+      `;
+    }
+
+    function renderPayoutCard(payout) {
+      const id = payout.id || '';
+      const isPending = ['pending', 'processing'].includes((payout.status || '').toLowerCase());
+      const driver = (state.drivers || []).find(d => d.id === payout.driverId || d.userId === payout.driverId);
+      const driverDisplayName = driver ? (driver.fullName || driver.name || '—') : (payout.driverName || '—');
+
+      return `
+        <div class="card p-5">
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div>
+              <div class="flex items-center gap-2 mb-1 flex-wrap">
+                <span class="font-semibold text-gray-900">${payout.reference || payout.ref || (id).slice(0, 12) || '—'}</span>
+                ${statusBadge(payout.status)}
+              </div>
+              <p class="text-sm text-gray-600">Driver: <span class="font-medium text-gray-900">${driverDisplayName}</span></p>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <p class="text-lg font-bold text-gray-900">${fmtKes(payout.netAmount || payout.amount)}</p>
+              <p class="text-xs text-gray-400">Net</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 mb-3 bg-gray-50 rounded-lg p-3 text-xs">
+            <div>
+              <p class="text-gray-500 mb-0.5">Gross</p>
+              <p class="font-semibold text-gray-900">${fmtKes(payout.grossAmount || payout.amount)}</p>
+            </div>
+            <div>
+              <p class="text-gray-500 mb-0.5">Fee</p>
+              <p class="font-semibold text-gray-900">${fmtKes(payout.feeAmount || payout.fee || 0)}</p>
+            </div>
+            <div>
+              <p class="text-gray-500 mb-0.5">Net</p>
+              <p class="font-semibold text-green-700">${fmtKes(payout.netAmount || payout.amount)}</p>
+            </div>
+          </div>
+
+          <p class="text-xs text-gray-400 mb-3">Created ${fmtRelative(payout.createdAt)}</p>
+
+          ${isPending ? `
+          <div class="pt-3 border-t border-gray-100">
+            <input
+              id="payout-note-${id}"
+              type="text"
+              placeholder="Admin note (optional)"
+              class="w-full text-xs border border-gray-200 rounded-lg px-3 py-2 text-gray-700 focus:border-blue-400 focus:ring-2 focus:ring-blue-50 transition-colors mb-2"
+            />
+            <div class="flex gap-2 flex-wrap">
+              <button class="action-btn px-3 py-1.5 text-xs font-medium rounded-lg border bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 transition-colors"
+                data-action="updatePayout" data-payout-id="${id}" data-status="processing">Processing</button>
+              <button class="action-btn px-3 py-1.5 text-xs font-medium rounded-lg border bg-green-50 text-green-700 border-green-200 hover:bg-green-100 transition-colors"
+                data-action="updatePayout" data-payout-id="${id}" data-status="paid">✓ Paid</button>
+              <button class="action-btn px-3 py-1.5 text-xs font-medium rounded-lg border bg-red-50 text-red-700 border-red-200 hover:bg-red-100 transition-colors"
+                data-action="updatePayout" data-payout-id="${id}" data-status="cancelled">Cancel</button>
+            </div>
+          </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // ── Alerts ────────────────────────────────────────────────────
+    function renderAlerts() {
+      const alerts = state.alerts || [];
+      const sorted = [...alerts]
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+        .slice(0, 20);
+
+      return `
+        <div class="space-y-5">
+          <h2 class="text-lg font-semibold text-gray-900">Alerts <span class="text-gray-400 font-normal text-base">(recent ${sorted.length})</span></h2>
+          ${sorted.length === 0 ? `<div class="card">${emptyState('No alerts found')}</div>` : `
+          <div class="space-y-3">
+            ${sorted.map(alert => renderAlertCard(alert)).join('')}
+          </div>`}
+        </div>
+      `;
+    }
+
+    function renderAlertCard(alert) {
+      const id = alert.id || '';
+      const status = (alert.status || '').toLowerCase();
+      const canRetry = status === 'failed' || status === 'partial';
+      const recipientTo = alert.recipientEmail || alert.recipientPhone || alert.to || '—';
+      const recipientRole = alert.recipientRole || alert.role || '—';
+
+      const channelDot = (chStatus) => {
+        const s = (chStatus || '').toLowerCase();
+        const color = s === 'sent' ? 'bg-green-500' : s === 'failed' ? 'bg-red-500' : s === 'skipped' ? 'bg-gray-300' : 'bg-amber-400';
+        return `<span class="inline-block w-2 h-2 rounded-full ${color}"></span>`;
+      };
+
+      return `
+        <div class="card p-5">
+          <div class="flex items-start justify-between gap-4 flex-wrap">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-1 flex-wrap">
+                <h3 class="font-semibold text-gray-900">${alert.subject || alert.title || '(No subject)'}</h3>
+                ${statusBadge(alert.status)}
+              </div>
+              <div class="flex items-center gap-3 text-xs text-gray-500 mb-3 flex-wrap">
+                <span class="capitalize">👤 ${recipientRole}</span>
+                <span>📧 ${truncate(recipientTo, 35)}</span>
+                <span>🕐 ${fmtRelative(alert.createdAt)}</span>
+              </div>
+
+              <!-- Channel statuses -->
+              <div class="flex gap-4 text-xs">
+                ${alert.emailStatus !== undefined ? `
+                <div class="flex items-center gap-1.5">
+                  ${channelDot(alert.emailStatus)}
+                  <span class="text-gray-600">Email</span>
+                  <span class="text-gray-400 capitalize">${alert.emailStatus || '—'}</span>
+                </div>` : ''}
+                ${alert.pushStatus !== undefined ? `
+                <div class="flex items-center gap-1.5">
+                  ${channelDot(alert.pushStatus)}
+                  <span class="text-gray-600">Push</span>
+                  <span class="text-gray-400 capitalize">${alert.pushStatus || '—'}</span>
+                </div>` : ''}
+                ${alert.smsStatus !== undefined ? `
+                <div class="flex items-center gap-1.5">
+                  ${channelDot(alert.smsStatus)}
+                  <span class="text-gray-600">SMS</span>
+                  <span class="text-gray-400 capitalize">${alert.smsStatus || '—'}</span>
+                </div>` : ''}
+              </div>
+            </div>
+
+            ${canRetry ? `
+            <button class="action-btn flex-shrink-0 px-3 py-1.5 text-xs font-medium rounded-lg border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1"
+              data-action="retryAlert" data-alert-id="${id}">
+              ↻ Retry
+            </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // ── Action listeners ──────────────────────────────────────────
+    function attachActionListeners() {
+      document.querySelectorAll('.action-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const action = btn.dataset.action;
+          btn.disabled = true;
+          btn.style.opacity = '0.6';
+          try {
+            switch (action) {
+              case 'approveDriver': {
+                const driverId = btn.dataset.driverId;
+                const note = (document.getElementById('note-' + driverId) || {}).value || '';
+                await approveDriver(driverId, note);
+                break;
+              }
+              case 'requestDocuments': {
+                const driverId = btn.dataset.driverId;
+                const note = (document.getElementById('note-' + driverId) || {}).value || '';
+                await requestDocuments(driverId, note);
+                break;
+              }
+              case 'keepInReview': {
+                const driverId = btn.dataset.driverId;
+                const note = (document.getElementById('note-' + driverId) || {}).value || '';
+                await keepInReview(driverId, note);
+                break;
+              }
+              case 'updateSupport': {
+                const reportId = btn.dataset.reportId;
+                const status = btn.dataset.status;
+                await updateSupportStatus(reportId, status);
+                break;
+              }
+              case 'updatePayout': {
+                const payoutId = btn.dataset.payoutId;
+                const status = btn.dataset.status;
+                const note = (document.getElementById('payout-note-' + payoutId) || {}).value || '';
+                await updatePayoutStatus(payoutId, status, note);
+                break;
+              }
+              case 'retryAlert': {
+                const alertId = btn.dataset.alertId;
+                await retryAlert(alertId);
+                break;
+              }
+              default:
+                console.warn('Unknown action:', action);
+            }
+          } catch (err) {
+            showToast('error', err.message || 'Action failed');
+            btn.disabled = false;
+            btn.style.opacity = '1';
+          }
+        });
+      });
+    }
+
+    // ── Action functions ──────────────────────────────────────────
+    async function approveDriver(driverId, note) {
+      await api(`/api/admin/drivers/${driverId}/verification`, 'PATCH', {
+        verificationStatus: 'verified',
+        note,
+        available: true
+      });
+      showToast('success', 'Driver approved successfully.');
+      await loadData();
+    }
+
+    async function requestDocuments(driverId, note) {
+      await api(`/api/admin/drivers/${driverId}/verification`, 'PATCH', {
+        verificationStatus: 'documentsRequired',
+        note
+      });
+      showToast('success', 'Driver notified to submit documents.');
+      await loadData();
+    }
+
+    async function keepInReview(driverId, note) {
+      await api(`/api/admin/drivers/${driverId}/verification`, 'PATCH', {
+        verificationStatus: 'pendingReview',
+        note
+      });
+      showToast('success', 'Driver kept in review.');
+      await loadData();
+    }
+
+    async function updateSupportStatus(reportId, status) {
+      await api(`/api/admin/support-reports/${reportId}`, 'PATCH', { status });
+      showToast('success', 'Support report updated.');
+      await loadData();
+    }
+
+    async function updatePayoutStatus(payoutId, status, note) {
+      await api(`/api/admin/payouts/${payoutId}`, 'PATCH', { status, note });
+      showToast('success', 'Payout status updated.');
+      await loadData();
+    }
+
+    async function retryAlert(alertId) {
+      await api(`/api/admin/alerts/${alertId}/retry`, 'POST');
+      showToast('success', 'Alert queued for retry.');
+      await loadData();
+    }
+
+    async function doLogout() {
+      sessionStorage.removeItem('bedriva_admin_token');
+      window.location.href = '/login.html';
+    }
+
+    // ── Toast ─────────────────────────────────────────────────────
+    function showToast(type, message) {
+      const toast = document.getElementById('toast');
+      toast.className = `fixed bottom-6 right-6 px-5 py-3 rounded-lg text-white text-sm font-medium shadow-lg z-50 max-w-xs ${type === 'error' ? 'bg-red-600' : 'bg-green-600'}`;
+      toast.textContent = message;
+      toast.style.display = 'block';
+      clearTimeout(toast._timeout);
+      toast._timeout = setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+  </script>
+</body>
+</html>
